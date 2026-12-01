@@ -50,8 +50,8 @@ public class POMasterTest extends BaseTest {
         Assert.assertEquals(poMasterPage.getNotificationMessage(), value(poData, "Expected Message or Title"));
     }
 
-    @Test(priority = 3, description = "Verify that a new PO can be added successfully for 1-2-3-6 level aggregation batch.")
-    public void verifyAddPOfunctionfor1236AggregationBatch() throws Exception {
+    @Test(priority = 3, description = "Verify that a new PO can be added successfully for 2-3-4 level Serialization batch.")
+    public void verifyAddPOfuncton234SerializationBatch() throws Exception {
         Map<String, String> loginData = pageData(LOGIN_SHEET, "Login-Logout_TC_04");
         Map<String, String> poData = pageData(PO_SHEET, "POMaster_TC_03");
         LoginLogoutPage loginPage = new LoginLogoutPage(driver);

@@ -60,7 +60,7 @@ public final class BatchRequestDatabaseUtils {
     }
 
     public static int getBatchId(String batchName) {
-        String sql = "SELECT id FROM batchrequest WHERE batchName = ?";
+        String sql = "SELECT id FROM batchrequest WHERE batchName = ? ORDER BY id DESC";
         try (Connection connection = openConnection();
                 PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setString(1, batchName.trim());
@@ -132,15 +132,33 @@ public final class BatchRequestDatabaseUtils {
     }
 
     public static void closeBatch(int batchId) {
-        String updateBatchRequest = "UPDATE batchrequest SET finalStatus = 7 WHERE id = ?";
+        updateFinalStatusAndClearLineManager(batchId, 7);
+    }
+
+    public static void temporaryCloseBatch(int batchId) {
+        int currentStatus = getFinalStatus(batchId);
+        if (currentStatus != 0) {
+            System.out.println(" >>>>> Batch is not in running mode.");
+            return;
+        }
+        updateFinalStatusAndClearLineManager(batchId, 2);
+    }
+
+    public static void temporaryCloseBatchByName(String batchName) {
+        int batchId = getBatchId(batchName);
+        temporaryCloseBatch(batchId);
+    }
+
+    private static void updateFinalStatusAndClearLineManager(int batchId, int finalStatus) {
+        String updateBatchRequest = "UPDATE batchrequest SET finalStatus = ? WHERE id = ?";
         String deleteLineBatchManager = "DELETE FROM line_batch_manager WHERE batchid = ?";
         try (Connection connection = openConnection()) {
             connection.setAutoCommit(false);
             try (
                     PreparedStatement updateStmt = connection.prepareStatement(updateBatchRequest);
-
                     PreparedStatement deleteStmt = connection.prepareStatement(deleteLineBatchManager)) {
-                updateStmt.setInt(1, batchId);
+                updateStmt.setInt(1, finalStatus);
+                updateStmt.setInt(2, batchId);
                 updateStmt.executeUpdate();
                 deleteStmt.setInt(1, batchId);
                 deleteStmt.executeUpdate();
@@ -151,7 +169,7 @@ public final class BatchRequestDatabaseUtils {
             }
         } catch (SQLException e) {
             throw new IllegalStateException(
-                    "Unable to close batch with id: " + batchId, e);
+                    "Unable to update batch finalStatus to " + finalStatus + " for id: " + batchId, e);
         }
     }
 
@@ -245,7 +263,8 @@ public final class BatchRequestDatabaseUtils {
             }
 
             if (port.isBlank() && instance.isBlank()) {
-                throw new IllegalStateException("Either database.port or database.instance must be configured for mssql");
+                throw new IllegalStateException(
+                        "Either database.port or database.instance must be configured for mssql");
             }
 
             StringBuilder urlBuilder = new StringBuilder("jdbc:sqlserver://").append(host);
@@ -288,7 +307,7 @@ public final class BatchRequestDatabaseUtils {
     public static boolean checkProductExists(String productCode) {
         String sql = "SELECT COUNT(*) FROM product WHERE code = ?";
         try (Connection conn = openConnection();
-             PreparedStatement statement = conn.prepareStatement(sql)) {
+                PreparedStatement statement = conn.prepareStatement(sql)) {
             statement.setString(1, productCode.trim());
             try (ResultSet rs = statement.executeQuery()) {
                 if (rs.next()) {
@@ -304,7 +323,7 @@ public final class BatchRequestDatabaseUtils {
     public static java.util.Map<String, Object> getProductDetails(String productCode) {
         String sql = "SELECT id, companyPrefixID, gtin1, gtin2, gtin3, gtin4, gtin5, gtin6 FROM product WHERE code = ?";
         try (Connection conn = openConnection();
-             PreparedStatement statement = conn.prepareStatement(sql)) {
+                PreparedStatement statement = conn.prepareStatement(sql)) {
             statement.setString(1, productCode.trim());
             try (ResultSet rs = statement.executeQuery()) {
                 if (rs.next()) {
@@ -332,7 +351,7 @@ public final class BatchRequestDatabaseUtils {
                 + "LEFT JOIN productcompanymapping pcm ON cp.pcmType = pcm.id "
                 + "WHERE cp.name = ?";
         try (Connection conn = openConnection();
-             PreparedStatement statement = conn.prepareStatement(sql)) {
+                PreparedStatement statement = conn.prepareStatement(sql)) {
             statement.setString(1, name.trim());
             try (ResultSet rs = statement.executeQuery()) {
                 if (rs.next()) {
@@ -354,7 +373,7 @@ public final class BatchRequestDatabaseUtils {
     public static void updateProductCompanyPrefix(String productCode, long targetCompanyPrefixId) {
         String sql = "UPDATE product SET companyPrefixID = ? WHERE code = ?";
         try (Connection conn = openConnection();
-             PreparedStatement statement = conn.prepareStatement(sql)) {
+                PreparedStatement statement = conn.prepareStatement(sql)) {
             statement.setLong(1, targetCompanyPrefixId);
             statement.setString(2, productCode.trim());
             statement.executeUpdate();
@@ -367,7 +386,7 @@ public final class BatchRequestDatabaseUtils {
         String tableName = "ext_level" + level + "tp_codes";
         String sql = "UPDATE " + tableName + " SET type = ? WHERE productid = ? AND gtin = ?";
         try (Connection conn = openConnection();
-             PreparedStatement statement = conn.prepareStatement(sql)) {
+                PreparedStatement statement = conn.prepareStatement(sql)) {
             statement.setInt(1, type);
             statement.setLong(2, productId);
             statement.setString(3, gtin);
@@ -381,7 +400,7 @@ public final class BatchRequestDatabaseUtils {
         String tableName = "ext_level" + level + "tp_codes";
         String sql = "SELECT COUNT(*) FROM " + tableName + " WHERE productid = ? AND gtin = ?";
         try (Connection conn = openConnection();
-             PreparedStatement statement = conn.prepareStatement(sql)) {
+                PreparedStatement statement = conn.prepareStatement(sql)) {
             statement.setLong(1, productId);
             statement.setString(2, gtin.trim());
             try (ResultSet rs = statement.executeQuery()) {
@@ -390,26 +409,27 @@ public final class BatchRequestDatabaseUtils {
                 }
             }
         } catch (SQLException e) {
-            throw new IllegalStateException("Unable to get code count for " + tableName + " and productid: " + productId, e);
+            throw new IllegalStateException(
+                    "Unable to get code count for " + tableName + " and productid: " + productId, e);
         }
         return 0;
     }
 
     public static void updateEpcisEventConfiguration() {
         String[] queries = {
-            "UPDATE epcis_event SET status=0,specimen=0,isactive=1 WHERE id=25",
-            "UPDATE epcis_event SET status=0,specimen=1,isactive=1 WHERE id=26",
-            "UPDATE epcis_event SET status=1,specimen=1,isactive=1 WHERE id=27",
-            "UPDATE epcis_event SET status=1,specimen=2,isactive=0 WHERE id=28",
-            "UPDATE epcis_event SET status=2,specimen=0,isactive=1 WHERE id=29",
-            "UPDATE epcis_event SET status=-1,specimen=-1,isactive=0 WHERE id=30",
-            "UPDATE epcis_event SET status=1,specimen=0,isactive=1 WHERE id=31",
-            "UPDATE epcis_event SET status=1,specimen=0,isactive=1 WHERE id=32",
-            "UPDATE epcis_event SET status=-1,specimen=-1,isactive=0 WHERE id=33",
-            "UPDATE epcis_event SET status=-1,specimen=-1,isactive=1 WHERE id=34"
+                "UPDATE epcis_event SET status=0,specimen=0,isactive=1 WHERE id=25",
+                "UPDATE epcis_event SET status=0,specimen=1,isactive=1 WHERE id=26",
+                "UPDATE epcis_event SET status=1,specimen=1,isactive=1 WHERE id=27",
+                "UPDATE epcis_event SET status=1,specimen=2,isactive=0 WHERE id=28",
+                "UPDATE epcis_event SET status=2,specimen=0,isactive=1 WHERE id=29",
+                "UPDATE epcis_event SET status=-1,specimen=-1,isactive=0 WHERE id=30",
+                "UPDATE epcis_event SET status=1,specimen=0,isactive=1 WHERE id=31",
+                "UPDATE epcis_event SET status=1,specimen=0,isactive=1 WHERE id=32",
+                "UPDATE epcis_event SET status=-1,specimen=-1,isactive=0 WHERE id=33",
+                "UPDATE epcis_event SET status=-1,specimen=-1,isactive=1 WHERE id=34"
         };
         try (Connection conn = openConnection();
-             java.sql.Statement stmt = conn.createStatement()) {
+                java.sql.Statement stmt = conn.createStatement()) {
             for (String sql : queries) {
                 stmt.addBatch(sql);
             }
@@ -426,7 +446,9 @@ public final class BatchRequestDatabaseUtils {
         try (Connection conn = openConnection()) {
             int pcmType = 2;
             try (PreparedStatement stmt = conn.prepareStatement(pcmSql)) {
-                String searchName = (companyPrefixName != null && !companyPrefixName.isBlank()) ? companyPrefixName.trim() : "TRACELINK 14";
+                String searchName = (companyPrefixName != null && !companyPrefixName.isBlank())
+                        ? companyPrefixName.trim()
+                        : "TRACELINK 14";
                 stmt.setString(1, "%" + searchName + "%");
                 stmt.setString(2, searchName);
                 try (ResultSet rs = stmt.executeQuery()) {
@@ -446,7 +468,8 @@ public final class BatchRequestDatabaseUtils {
                 try (ResultSet rs = stmt.executeQuery()) {
                     if (rs.next()) {
                         String filePath = rs.getString("filepath");
-                        System.out.println("Retrieved businessruledetails filepath for id=" + pcmType + ": " + filePath);
+                        System.out
+                                .println("Retrieved businessruledetails filepath for id=" + pcmType + ": " + filePath);
                         return filePath;
                     }
                 }

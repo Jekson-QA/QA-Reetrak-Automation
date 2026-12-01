@@ -61,9 +61,9 @@ public class LoginLogoutPage extends BasePage {
         enterPassword(password);
         try {
             waitUtils.customewaitForVisibility(fingerprintimage, 5).isDisplayed();
-            System.out.println(" Finger Print is eanbled ->>>>>");
+            System.out.println(" >>>>> Finger Print is enabled.");
         } catch (Exception e) {
-            System.out.println(" Finger Print is not eanbled ->>>>>");
+            System.out.println(" >>>>> Finger Print is not enabled.");
         }
         // waitUtils.waitForVisibility(fingerprintimage).isDisplayed();
         Thread.sleep(500);
@@ -77,7 +77,7 @@ public class LoginLogoutPage extends BasePage {
             // ALbtn.click();
             // }
         } catch (Exception e) {
-            System.out.println(" Element Not Display during login ->>>>>");
+            System.out.println(" >>>>> Element Not Display during login.");
         }
     }
 

@@ -127,6 +127,20 @@ public abstract class BasePage {
         return waitUtils.waitForVisibility(element).getText().trim();
     }
 
+    private boolean clickOptionWithRetry(WebDriverWait wait, By optionLocator, String value) {
+        for (int attempts = 0; attempts < 3; attempts++) {
+            try {
+                wait.until(ExpectedConditions.refreshed(
+                        ExpectedConditions.elementToBeClickable(optionLocator))).click();
+                return true;
+            } catch (StaleElementReferenceException e) {
+                System.out.println("Retrying click on option '" + value + "' due to stale element (Attempt "
+                        + (attempts + 1) + ")");
+            }
+        }
+        return false;
+    }
+
     protected void selectFromDropDown(WebElement element, String value) {
         waitForLoaderToDisappear();
         WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(60));
@@ -137,40 +151,42 @@ public abstract class BasePage {
         // locator
         wait.until(ExpectedConditions.presenceOfElementLocated(By.xpath("//mat-option")));
 
-        String noSpaceHyphen = value.replaceAll("\\s*-\\s*", "-");
+        String trimmedValue = value.trim();
+        String noSpaceHyphen = trimmedValue.replaceAll("\\s*-\\s*", "-");
         // Only use poolNumberOnly as a fallback when value has spaces around hyphen
         // (e.g. "2 - 8900123")
         // Avoid loose partial matches on values like "2-8900123" where noSpaceHyphen
         // already handles it
-        String poolNumberOnly = (value.contains(" - "))
-                ? value.substring(value.lastIndexOf("-") + 1).trim()
+        String poolNumberOnly = (trimmedValue.contains(" - "))
+                ? trimmedValue.substring(trimmedValue.lastIndexOf("-") + 1).trim()
                 : null;
 
-        String xpath = "//mat-option[contains(normalize-space(), '" + value + "')]"
+        String exactXpath = "//mat-option[normalize-space()='" + trimmedValue + "']"
+                + " | //mat-option[normalize-space()='" + noSpaceHyphen + "']"
+                + " | //mat-option//span[normalize-space()='" + trimmedValue + "']"
+                + " | //mat-option//span[normalize-space()='" + noSpaceHyphen + "']"
+                + " | //mat-option//span[normalize-space()='" + trimmedValue.toUpperCase() + "']";
+
+        String partialXpath = "//mat-option[contains(normalize-space(), '" + trimmedValue + "')]"
                 + " | //mat-option[contains(normalize-space(), '" + noSpaceHyphen + "')]"
-                + " | //mat-option//span[contains(normalize-space(), '" + value + "')]"
-                + " | //mat-option//span[contains(normalize-space(), '" + noSpaceHyphen + "')]"
-                + " | //mat-option[normalize-space()='" + value + "']"
-                + " | //mat-option//span[normalize-space()='" + value + "']"
-                + " | //mat-option//span[normalize-space()='" + value.toUpperCase() + "']";
+                + " | //mat-option//span[contains(normalize-space(), '" + trimmedValue + "')]"
+                + " | //mat-option//span[contains(normalize-space(), '" + noSpaceHyphen + "')]";
 
         if (poolNumberOnly != null) {
-            xpath += " | //mat-option[contains(normalize-space(), '" + poolNumberOnly + "')]"
+            partialXpath += " | //mat-option[contains(normalize-space(), '" + poolNumberOnly + "')]"
                     + " | //mat-option//span[contains(normalize-space(), '" + poolNumberOnly + "')]";
         }
 
-        By optionLocator = By.xpath(xpath);
         boolean clicked = false;
-        for (int attempts = 0; attempts < 3; attempts++) {
-            try {
-                wait.until(ExpectedConditions.refreshed(
-                        ExpectedConditions.elementToBeClickable(optionLocator))).click();
-                clicked = true;
-                break;
-            } catch (org.openqa.selenium.StaleElementReferenceException e) {
-                System.out.println("Retrying click on option '" + value + "' due to stale element (Attempt "
-                        + (attempts + 1) + ")");
-            }
+        try {
+            WebDriverWait exactWait = new WebDriverWait(driver, Duration.ofSeconds(2));
+            clicked = clickOptionWithRetry(exactWait, By.xpath(exactXpath), trimmedValue);
+        } catch (org.openqa.selenium.TimeoutException ignored) {
+            // Fall back to partial match when no exact option matches
+        }
+
+        if (!clicked) {
+            clicked = clickOptionWithRetry(wait, By.xpath(partialXpath), trimmedValue);
         }
         if (!clicked) {
             throw new IllegalStateException(
