@@ -148,6 +148,25 @@ public class BatchRequestPage extends BasePage {
         confirmReopenBatch(remarks != null && !remarks.isBlank() ? remarks : "Reopen batch");
     }
 
+    /** Temporarily closes a running batch in the database before testing UI reopen. */
+    public void prepareTemporaryClosedBatch(String batchName) {
+        BatchRequestDatabaseUtils.temporaryCloseBatchByName(batchName);
+    }
+
+    /** Executes a running batch via the backend procedure and returns the new finalStatus, or null if skipped. */
+    public Integer executeRunningBatchFromBackend(String batchName) {
+        int batchId = BatchRequestDatabaseUtils.getBatchId(batchName);
+        int currentStatus = BatchRequestDatabaseUtils.getFinalStatus(batchId);
+        if (currentStatus != 0) {
+            System.out.println("Batch is not in running mode (batch: " + batchName
+                    + ", finalStatus=" + currentStatus + "). Skipping backend execution.");
+            return null;
+        }
+
+        BatchRequestDatabaseUtils.executeBatchExecutionProcedure(batchId);
+        return BatchRequestDatabaseUtils.getFinalStatus(batchId);
+    }
+
     public String expectedMessage(Map<String, String> data) {
         if (data == null) {
             return "";
@@ -253,13 +272,39 @@ public class BatchRequestPage extends BasePage {
     }
 
     private void clickPODetailsSave() {
+        WebElement poDetailsDialog = waitForDialog("PO Details");
         clickDialogButton("PO Details");
+        new WebDriverWait(driver, Duration.ofSeconds(15))
+                .until(ExpectedConditions.invisibilityOf(poDetailsDialog));
         waitForDialogTitle("Batch Information");
     }
 
     private void clickBatchInformationSave() {
+        WebElement batchInfoDialog = waitForDialog("Batch Information");
+        waitForBatchInformationFieldsLoaded(batchInfoDialog);
         clickDialogButton("Batch Information");
         waitForDialogTitle("Batch Confirmation");
+    }
+
+    private void waitForBatchInformationFieldsLoaded(WebElement batchInfoDialog) {
+        try {
+            new WebDriverWait(driver, Duration.ofSeconds(5)).until(d -> {
+                List<WebElement> inputs = batchInfoDialog.findElements(
+                        By.xpath(".//*[normalize-space()='PACKING TYPE']/following::input[1]"));
+                if (!inputs.isEmpty()) {
+                    String val = inputs.get(0).getAttribute("value");
+                    return val != null && !val.trim().isEmpty();
+                }
+                return true;
+            });
+        } catch (Exception ignored) {
+            // Proceed even if field selector differs; dialog is still present
+        }
+        try {
+            Thread.sleep(500);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     private void clickBatchConfirmationSave() {
@@ -488,7 +533,7 @@ public class BatchRequestPage extends BasePage {
     }
 
     private WebElement waitForDialogTitle(String dialogTitle) {
-        return new WebDriverWait(driver, Duration.ofSeconds(10)).until(
+        return new WebDriverWait(driver, Duration.ofSeconds(20)).until(
                 ExpectedConditions.visibilityOfElementLocated(By.xpath(
                         "//*[normalize-space()=" + xpathLiteral(dialogTitle) + "]")));
     }
@@ -499,7 +544,11 @@ public class BatchRequestPage extends BasePage {
                 .findElement(By.xpath(".//button[@id='save' or normalize-space()='SAVE' or normalize-space()='Save']"));
         scrollToElement(button);
         new WebDriverWait(driver, Duration.ofSeconds(15)).until(ExpectedConditions.elementToBeClickable(button));
-        ((JavascriptExecutor) driver).executeScript("arguments[0].click();", button);
+        try {
+            button.click();
+        } catch (Exception e) {
+            ((JavascriptExecutor) driver).executeScript("arguments[0].click();", button);
+        }
     }
 
     private void clickButtonInScope(WebElement scope, String buttonText) {

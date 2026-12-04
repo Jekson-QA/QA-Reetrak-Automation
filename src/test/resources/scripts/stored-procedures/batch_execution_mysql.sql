@@ -17,13 +17,15 @@ proc_end: BEGIN
     DECLARE v_BaseNow DATETIME;
     DECLARE v_ChildHasScanTime TINYINT DEFAULT 0;
     DECLARE v_ChildMaxScanDate DATETIME;
+    DECLARE v_PackagingType INT DEFAULT NULL;
 
     DECLARE CONTINUE HANDLER FOR NOT FOUND SET done = 1;
 
-    SELECT finalStatus
-    INTO v_FinalStatus
-    FROM BatchRequest
-    WHERE Id = p_BatchId
+    SELECT br.finalStatus, p.packagingtype
+    INTO v_FinalStatus, v_PackagingType
+    FROM BatchRequest br
+    INNER JOIN product p ON p.id = br.productId
+    WHERE br.Id = p_BatchId
     LIMIT 1;
 
     IF v_FinalStatus IS NULL OR v_FinalStatus <> 0 THEN
@@ -59,7 +61,9 @@ proc_end: BEGIN
 
     SELECT MAX(level) INTO @maxLevel FROM OutputData;
 
-    IF NOT EXISTS (SELECT 1 FROM OutputData WHERE isbulk2dLvl = 1) THEN
+    -- Only aggregate child-into-parent when product packagingtype = 1 (Serialization with Aggregation)
+    IF IFNULL(v_PackagingType, -1) <> 1
+       OR NOT EXISTS (SELECT 1 FROM OutputData WHERE isbulk2dLvl = 1) THEN
         SET v_SkipMapping = 1;
     END IF;
 
@@ -104,7 +108,7 @@ proc_end: BEGIN
             FETCH cur2 INTO v_Table, v_Col, v_Int;
             IF done2 THEN LEAVE loop2; END IF;
 
-            IF @prevTable IS NOT NULL AND @prevColumn IS NOT NULL THEN
+            IF IFNULL(v_PackagingType, -1) <> 4 AND @prevTable IS NOT NULL AND @prevColumn IS NOT NULL THEN
                 INSERT INTO NextLevel VALUES (@prevTable, @prevColumn, v_Int, v_Table);
             END IF;
 
@@ -305,7 +309,7 @@ proc_end: BEGIN
                      WHEN tgt.scandate IS NOT NULL THEN tgt.scandate
                      WHEN @ChildHasScanTimeVar = 1 AND @ChildMaxScanDateVar IS NOT NULL
                          THEN DATE_ADD(@ChildMaxScanDateVar, INTERVAL r.rn MINUTE)
-                     ELSE DATE_ADD(@BaseNow, INTERVAL FLOOR((r.rn - 1) / ', v_Interval, ') * 2 MINUTE)
+                     ELSE DATE_ADD(@BaseNow, INTERVAL (CASE WHEN IFNULL(', IFNULL(v_Interval, 0), ', 0) > 0 THEN FLOOR((r.rn - 1) / NULLIF(', IFNULL(v_Interval, 0), ', 0)) ELSE (r.rn - 1) END) * 2 MINUTE)
                  END
              WHERE tgt.BatchId = ', p_BatchId
             );
@@ -351,14 +355,13 @@ proc_end: BEGIN
         CLOSE cur;
     END;
 
-    UPDATE BatchRequest br
-    JOIN BatchIds b ON CAST(br.Id AS CHAR) = b.BatchId
-    SET br.finalStatus = 2,
-        br.isactive = 4;
+    UPDATE BatchRequest
+    SET finalStatus = 2,
+        isactive = 4
+    WHERE Id = p_BatchId;
 
-    DELETE lbm
-    FROM line_batch_manager lbm
-    JOIN BatchIds b ON CAST(lbm.batchid AS CHAR) = b.BatchId;
+    DELETE FROM line_batch_manager
+    WHERE batchid = p_BatchId;
 
     SELECT * FROM OutputData;
 

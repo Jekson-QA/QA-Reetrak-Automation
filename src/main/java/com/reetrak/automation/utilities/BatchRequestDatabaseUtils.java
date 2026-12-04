@@ -173,6 +173,17 @@ public final class BatchRequestDatabaseUtils {
         }
     }
 
+    public static int executeBatchByName(String batchName) {
+        int batchId = getBatchId(batchName);
+        int currentStatus = getFinalStatus(batchId);
+        if (currentStatus != 0) {
+            System.out.println("Batch is not in running mode");
+            return batchId;
+        }
+        executeBatchExecutionProcedure(batchId);
+        return batchId;
+    }
+
     public static void executeBatchExecutionProcedure(int batchId) {
         String dbType = ConfigReader.get("database.type", "mysql").toLowerCase();
         String dbName = ConfigReader.get("database.name", "");
@@ -199,7 +210,10 @@ public final class BatchRequestDatabaseUtils {
 
             try (Connection connection = openConnection();
                     java.sql.Statement statement = connection.createStatement()) {
-                statement.execute(resolvedSql);
+                boolean hasResults = statement.execute(resolvedSql);
+                while (hasResults || statement.getUpdateCount() != -1) {
+                    hasResults = statement.getMoreResults();
+                }
             } catch (SQLException exception) {
                 throw new IllegalStateException("Unable to execute SQL script " + scriptPath
                         + " for batch id: " + batchId, exception);

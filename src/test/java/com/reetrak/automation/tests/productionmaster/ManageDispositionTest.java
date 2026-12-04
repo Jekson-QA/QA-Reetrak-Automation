@@ -56,10 +56,10 @@ public class ManageDispositionTest extends BaseTest {
                 // manageDispositionPage.confirmcodelist("Add", value(ManageDispositionData,
                 // "Line"),value(ManageDispositionData, "Batch"),value(ManageDispositionData,
                 // "Level"),value(ManageDispositionData, "CurrentStatus"));
-                manageDispositionPage.changestatus("Add", value(ManageDispositionData, "Line"),
+                manageDispositionPage.changestatus(value(ManageDispositionData, "Line"),
                                 value(ManageDispositionData, "Batch"), value(ManageDispositionData, "Level"),
                                 value(ManageDispositionData, "CurrentStatus"),
-                                value(ManageDispositionData, "NewStatus"));
+                                value(ManageDispositionData, "NewStatus"), true);
                 Assert.assertEquals(manageDispositionPage.getNotificationMessage(),
                                 value(ManageDispositionData, "Expected Message or Title"));
         }
@@ -76,10 +76,10 @@ public class ManageDispositionTest extends BaseTest {
                 // manageDispositionPage.confirmcodelist("Add", value(ManageDispositionData,
                 // "Line"),value(ManageDispositionData, "Batch"),value(ManageDispositionData,
                 // "Level"),value(ManageDispositionData, "CurrentStatus"));
-                manageDispositionPage.changestatus("Add", value(ManageDispositionData, "Line"),
+                manageDispositionPage.changestatus(value(ManageDispositionData, "Line"),
                                 value(ManageDispositionData, "Batch"), value(ManageDispositionData, "Level"),
                                 value(ManageDispositionData, "CurrentStatus"),
-                                value(ManageDispositionData, "NewStatus"));
+                                value(ManageDispositionData, "NewStatus"), true);
                 Assert.assertEquals(manageDispositionPage.getNotificationMessage(),
                                 value(ManageDispositionData, "Expected Message or Title"));
         }
@@ -96,10 +96,10 @@ public class ManageDispositionTest extends BaseTest {
                 // manageDispositionPage.confirmcodelist("Add", value(ManageDispositionData,
                 // "Line"),value(ManageDispositionData, "Batch"),value(ManageDispositionData,
                 // "Level"),value(ManageDispositionData, "CurrentStatus"));
-                manageDispositionPage.changestatus("Add", value(ManageDispositionData, "Line"),
+                manageDispositionPage.changestatus(value(ManageDispositionData, "Line"),
                                 value(ManageDispositionData, "Batch"), value(ManageDispositionData, "Level"),
                                 value(ManageDispositionData, "CurrentStatus"),
-                                value(ManageDispositionData, "NewStatus"));
+                                value(ManageDispositionData, "NewStatus"), true);
                 Assert.assertEquals(manageDispositionPage.getNotificationMessage(),
                                 value(ManageDispositionData, "Expected Message or Title"));
         }
@@ -116,10 +116,10 @@ public class ManageDispositionTest extends BaseTest {
                 // manageDispositionPage.confirmcodelist("Add", value(ManageDispositionData,
                 // "Line"),value(ManageDispositionData, "Batch"),value(ManageDispositionData,
                 // "Level"),value(ManageDispositionData, "CurrentStatus"));
-                manageDispositionPage.changestatussampletosampledestroy("Add", value(ManageDispositionData, "Line"),
+                manageDispositionPage.changestatus(value(ManageDispositionData, "Line"),
                                 value(ManageDispositionData, "Batch"), value(ManageDispositionData, "Level"),
                                 value(ManageDispositionData, "CurrentStatus"),
-                                value(ManageDispositionData, "NewStatus"));
+                                value(ManageDispositionData, "NewStatus"), false);
                 Assert.assertEquals(manageDispositionPage.getNotificationMessage(),
                                 value(ManageDispositionData, "Expected Message or Title"));
         }

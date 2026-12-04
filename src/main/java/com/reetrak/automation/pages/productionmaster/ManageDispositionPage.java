@@ -47,7 +47,7 @@ public class ManageDispositionPage extends BasePage {
     @FindBy(xpath = "(//div[contains(@class,'mat-checkbox-inner-container')])[2]")
     private WebElement code1;
 
-    @FindBy(xpath = "(//span[@class='black-code'])[1]")
+    @FindBy(xpath = "(//label/span/span[2])[1]")
     private WebElement codeElement;
 
     @FindBy(xpath = "(//div[contains(@class,'mat-checkbox-inner-container')])[3]")
@@ -71,16 +71,16 @@ public class ManageDispositionPage extends BasePage {
     @FindBy(xpath = "(.//span[@class='black-code'])[1]")
     private WebElement getcode;
 
-    @FindBy(xpath = "//*[@id='scanCode']")
+    @FindBy(xpath = "//input[@id='scanCode']")
     private WebElement scancode;
 
-    @FindBy(xpath = "//input[@placeholder='Search code']")
+    @FindBy(xpath = "//mat-form-field[.//mat-label[normalize-space()='Search code']]//input")
     private WebElement searchcode;
 
-    @FindBy(xpath = "(//*[@class='col-lg-3 col-md-4 col-sm-6 ng-star-inserted'])[1]")
+    @FindBy(xpath = "//code[@class='code-text']")
     private WebElement cofirmcodeview;
 
-    @FindBy(xpath = "//*[@id='search']")
+    @FindBy(xpath = "//input[@id='search']")
     private WebElement confirmsearch;
 
     public ManageDispositionPage(WebDriver driver) {
@@ -115,8 +115,8 @@ public class ManageDispositionPage extends BasePage {
         click(confirmbutton);
     }
 
-    public void changestatus(String Action, String Line, String Batch, String Level, String CurrentStatus,
-            String NewStatus) throws Exception {
+    public void changestatus(String Line, String Batch, String Level, String CurrentStatus,
+            String NewStatus, boolean selectSecondCode) throws Exception {
         selectFromDropDown(lineDropdownMenu, Line);
         click(filterbutton);
         selectFromDropDown(batchDropdownMenu, Batch);
@@ -126,15 +126,19 @@ public class ManageDispositionPage extends BasePage {
         Thread.sleep(1000);
         click(viewcode);
         Thread.sleep(2000);
+        scrollToElement(code1);
         click(code1);
-        click(code2);
+        if (selectSecondCode) {
+            click(code2);
+        }
         Thread.sleep(1000);
+        waitUtils.waitForElementToBeClickable(newstatusdropdownMenu);
         scrollToElement(newstatusdropdownMenu);
         Thread.sleep(1000);
         selectFromDropDown(newstatusdropdownMenu, NewStatus);
         click(savebutton);
         click(confimrationdialogok);
-        RemarkandOK(driver, "Test : Status Change Successfully");
+        RemarkandOK(driver, "Test : Status Change Successfully from " + CurrentStatus + " to " + NewStatus);
     }
 
     public String getCodeListTitle() {
@@ -143,27 +147,6 @@ public class ManageDispositionPage extends BasePage {
 
     public String getCodeList() {
         return getText(codeElement);
-    }
-
-    public void changestatussampletosampledestroy(String Action, String Line, String Batch, String Level,
-            String CurrentStatus, String NewStatus) throws Exception {
-        selectFromDropDown(lineDropdownMenu, Line);
-        click(filterbutton);
-        selectFromDropDown(batchDropdownMenu, Batch);
-        selectFromDropDown(batchlevelDropdownMenu, Level);
-        selectFromDropDown(currentstatusDropdownMenu, CurrentStatus);
-        click(confirmbutton);
-        Thread.sleep(1000);
-        click(viewcode);
-        Thread.sleep(2000);
-        click(code1);
-        Thread.sleep(1000);
-        scrollToElement(newstatusdropdownMenu);
-        Thread.sleep(1000);
-        selectFromDropDown(newstatusdropdownMenu, NewStatus);
-        click(savebutton);
-        click(confimrationdialogok);
-        RemarkandOK(driver, "Test : Status Change Successfully");
     }
 
     public String scancode(String Action, String line, String batch,
@@ -177,9 +160,11 @@ public class ManageDispositionPage extends BasePage {
         click(confirmbutton);
         Thread.sleep(1000);
         click(viewcode);
-        Thread.sleep(2000);
+        Thread.sleep(1000);
         // String tempcode="00"+getCodeList();
+        scrollToElement(newstatusdropdownMenu);
         String tempcode = getCodeList();
+        scrollToElement(scancode);
         if (tempcode.length() == 18) {
             typeAndEnter(scancode, "00" + tempcode);
         } else {
@@ -215,6 +200,7 @@ public class ManageDispositionPage extends BasePage {
         click(confirmbutton);
         Thread.sleep(1000);
         click(viewcode);
+        scrollToElement(newstatusdropdownMenu);
         String tempcode = getCodeList();
         Thread.sleep(2000);
         type(searchcode, tempcode);
@@ -237,14 +223,16 @@ public class ManageDispositionPage extends BasePage {
         Thread.sleep(1000);
         click(viewcode);
         Thread.sleep(2000);
+        scrollToElement(code1);
         click(code1);
         click(code2);
         Thread.sleep(1000);
+        String tempcode = getCodeList();
+        waitUtils.waitForElementToBeClickable(newstatusdropdownMenu);
         scrollToElement(newstatusdropdownMenu);
         Thread.sleep(1000);
         selectFromDropDown(newstatusdropdownMenu, NewStatus);
         click(savebutton);
-        String tempcode = getCodeList();
         Thread.sleep(2000);
         type(confirmsearch, tempcode);
         Thread.sleep(2000);

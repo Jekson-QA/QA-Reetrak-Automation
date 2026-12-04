@@ -16,7 +16,8 @@ DECLARE
     @ChildHasScanTime BIT,
     @ChildMaxScanDate DATETIME,
     @ChildLevel INT,
-    @ParentLevel INT;
+    @ParentLevel INT,
+    @PackagingType INT;
 
 BEGIN TRY
 
@@ -66,6 +67,11 @@ SELECT
 FROM batchlevel bl
 WHERE bl.BatchId = @BatchId;
 
+SELECT @PackagingType = p.packagingtype
+FROM batchrequest br
+INNER JOIN product p ON p.id = br.productId
+WHERE br.id = @BatchId;
+
 ;WITH cte AS (
     SELECT inter_val,
            ROW_NUMBER() OVER (ORDER BY level, Id) rn
@@ -96,7 +102,8 @@ LEFT JOIN (
     FROM #OutputData
 ) s
     ON s.rn = t.rn + 1
-WHERE t.ColumnName IS NOT NULL;
+WHERE ISNULL(@PackagingType, -1) <> 4
+  AND (t.ColumnName IS NOT NULL OR (SELECT COUNT(*) FROM #OutputData) = 1);
 
 DECLARE cur CURSOR FAST_FORWARD FOR
 SELECT TargetTable, ColumnName, IntervalVal, SourceTable, ChildLevel, ParentLevel
@@ -139,7 +146,8 @@ BEGIN
         N'@BatchId INT, @ChildLevel INT, @ChildHasScanTime BIT OUTPUT, @ChildMaxScanDate DATETIME OUTPUT',
         @BatchId, @ChildLevel, @ChildHasScanTime OUTPUT, @ChildMaxScanDate OUTPUT;
 
-    IF @SourceTable IS NOT NULL AND ISNULL(@Interval, 0) > 0
+    -- Only aggregate child-into-parent when product packagingtype = 1 (Serialization with Aggregation)
+    IF @PackagingType = 1 AND @SourceTable IS NOT NULL AND ISNULL(@Interval, 0) > 0
     BEGIN
         IF @TargetTable = 'ssccdetail' AND @SourceTable = 'ssccdetail'
         BEGIN
@@ -231,7 +239,7 @@ BEGIN
             WHEN tgt.scandate IS NOT NULL THEN tgt.scandate
             WHEN @ChildHasScanTime = 1 AND @ChildMaxScanDate IS NOT NULL
                 THEN DATEADD(MINUTE, sr.rn, @ChildMaxScanDate)
-            ELSE DATEADD(MINUTE, ((sr.rn - 1) / @Interval) * 2, @Now)
+            ELSE DATEADD(MINUTE, CASE WHEN ISNULL(@Interval, 0) > 0 THEN ((sr.rn - 1) / NULLIF(@Interval, 0)) * 2 ELSE (sr.rn - 1) * 2 END, @Now)
         END
     FROM ' + QUOTENAME(@TargetTable) + ' tgt
     INNER JOIN status_rows sr
