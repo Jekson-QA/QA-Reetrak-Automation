@@ -1,6 +1,7 @@
 package com.reetrak.automation.tests.serialmaster;
 
 import com.reetrak.automation.pages.LoginLogoutPage;
+import com.reetrak.automation.pages.productionmaster.ProductMasterPage;
 import com.reetrak.automation.pages.serialmaster.SerialManagerPage;
 import java.util.Map;
 
@@ -168,10 +169,24 @@ public class SerialManagerTest extends BaseTest {
                                 value(SerialManagerData, "Expected Message or Title"));
         }
 
-        @Test(priority = 10, description = "Verify the functionality of activating a SN Manager.")
-        public void verifyActivateUserFunctionality() throws Exception {
+        @Test(priority = 10, description = "Verification that deactivated Serial Manager is not displayed in Product Master dropdown.")
+        public void verifyDeactivatedSerialManagerNotDisplayedInProductMaster() throws Exception {
                 Map<String, String> loginData = pageData(LOGIN_SHEET, "Login-Logout_TC_04");
                 Map<String, String> SerialManagerData = pageData(SERIAL_MANAGER_SHEET, "Serial-Master_TC_10");
+                LoginLogoutPage loginPage = new LoginLogoutPage(driver);
+                loginPage.open(baseUrl);
+                loginPage.loginAs(value(loginData, "username"), value(loginData, "password"));
+                ProductMasterPage productMasterPage = new ProductMasterPage(driver);
+                productMasterPage.openProductMaster();
+                String actualResult = productMasterPage.checkSerialManagerVisibilityInAddProductDropdown(
+                                value(SerialManagerData, "Name"));
+                Assert.assertEquals(actualResult, value(SerialManagerData, "Expected Message or Title"));
+        }
+
+        @Test(priority = 11, description = "Verify the functionality of activating a SN Manager.")
+        public void verifyActivateUserFunctionality() throws Exception {
+                Map<String, String> loginData = pageData(LOGIN_SHEET, "Login-Logout_TC_04");
+                Map<String, String> SerialManagerData = pageData(SERIAL_MANAGER_SHEET, "Serial-Master_TC_11");
                 LoginLogoutPage loginPage = new LoginLogoutPage(driver);
                 loginPage.open(baseUrl);
                 loginPage.loginAs(value(loginData, "username"), value(loginData, "password"));
@@ -184,10 +199,10 @@ public class SerialManagerTest extends BaseTest {
                                 value(SerialManagerData, "Expected Message or Title"));
         }
 
-        @Test(priority = 11, description = "Verify the functionality of the Add duplicate Serial Manager.")
+        @Test(priority = 12, description = "Verify the functionality of the Add duplicate Serial Manager.")
         public void verifyAddduplicate1Functionality() throws Exception {
                 Map<String, String> loginData = pageData(LOGIN_SHEET, "Login-Logout_TC_04");
-                Map<String, String> SerialManagerData = pageData(SERIAL_MANAGER_SHEET, "Serial-Master_TC_11");
+                Map<String, String> SerialManagerData = pageData(SERIAL_MANAGER_SHEET, "Serial-Master_TC_12");
                 LoginLogoutPage loginPage = new LoginLogoutPage(driver);
                 loginPage.open(baseUrl);
                 loginPage.loginAs(value(loginData, "username"), value(loginData, "password"));
@@ -205,10 +220,10 @@ public class SerialManagerTest extends BaseTest {
                                 value(SerialManagerData, "Expected Message or Title"));
         }
 
-        @Test(priority = 12, description = "Verify the functionality of the Refresh Serial Manager.")
+        @Test(priority = 13, description = "Verify the functionality of the Refresh Serial Manager.")
         public void verifyrefresh() throws Exception {
                 Map<String, String> loginData = pageData(LOGIN_SHEET, "Login-Logout_TC_04");
-                Map<String, String> SerialManagerData = pageData(SERIAL_MANAGER_SHEET, "Serial-Master_TC_12");
+                Map<String, String> SerialManagerData = pageData(SERIAL_MANAGER_SHEET, "Serial-Master_TC_13");
                 LoginLogoutPage loginPage = new LoginLogoutPage(driver);
                 loginPage.open(baseUrl);
                 loginPage.loginAs(value(loginData, "username"), value(loginData, "password"));
@@ -219,30 +234,8 @@ public class SerialManagerTest extends BaseTest {
                 Assert.assertEquals(TempMessage, value(SerialManagerData, "Expected Message or Title"));
         }
 
-        @Test(priority = 13, description = "Verify the functionality of the Add TRACELINK Serial Manager.")
+        @Test(priority = 14, description = "Verify the functionality of the Add TRACELINK Serial Manager.")
         public void verifyAddTracelinkSerialManagerFunctionality() throws Exception {
-                Map<String, String> loginData = pageData(LOGIN_SHEET, "Login-Logout_TC_04");
-                Map<String, String> SerialManagerData = pageData(SERIAL_MANAGER_SHEET, "Serial-Master_TC_13");
-                LoginLogoutPage loginPage = new LoginLogoutPage(driver);
-                loginPage.open(baseUrl);
-                loginPage.loginAs(value(loginData, "username"), value(loginData, "password"));
-                SerialManagerPage serialManagerPage = new SerialManagerPage(driver);
-                serialManagerPage.openSerialManager();
-                serialManagerPage.AddSerialManager("Add", value(SerialManagerData, "Name"),
-                                value(SerialManagerData, "Serial Code Type"),
-                                value(SerialManagerData, "Serial Code Length"),
-                                value(SerialManagerData, "Serial Master"),
-                                value(SerialManagerData, "SSCC Pool 1"),
-                                null,
-                                value(SerialManagerData, "Partial SSCC Pool 1"),
-                                null);
-                Thread.sleep(2000);
-                Assert.assertEquals(serialManagerPage.getNotificationMessage(),
-                                value(SerialManagerData, "Expected Message or Title"));
-        }
-
-        @Test(priority = 14, description = "Verify the functionality of the Add REESOURCE Serial Manager.")
-        public void verifyAddResourceSerialManagerFunctionality() throws Exception {
                 Map<String, String> loginData = pageData(LOGIN_SHEET, "Login-Logout_TC_04");
                 Map<String, String> SerialManagerData = pageData(SERIAL_MANAGER_SHEET, "Serial-Master_TC_14");
                 LoginLogoutPage loginPage = new LoginLogoutPage(driver);
@@ -263,8 +256,8 @@ public class SerialManagerTest extends BaseTest {
                                 value(SerialManagerData, "Expected Message or Title"));
         }
 
-        @Test(priority = 15, description = "Verify the functionality of the Add ATTP Serial Manager.")
-        public void verifyAddAttpSerialManagerFunctionality() throws Exception {
+        @Test(priority = 15, description = "Verify the functionality of the Add REESOURCE Serial Manager.")
+        public void verifyAddResourceSerialManagerFunctionality() throws Exception {
                 Map<String, String> loginData = pageData(LOGIN_SHEET, "Login-Logout_TC_04");
                 Map<String, String> SerialManagerData = pageData(SERIAL_MANAGER_SHEET, "Serial-Master_TC_15");
                 LoginLogoutPage loginPage = new LoginLogoutPage(driver);
@@ -285,8 +278,8 @@ public class SerialManagerTest extends BaseTest {
                                 value(SerialManagerData, "Expected Message or Title"));
         }
 
-        @Test(priority = 16, description = "Verify the functionality of the Add RFXCEL Serial Manager.")
-        public void verifyAddRfxcelSerialManagerFunctionality() throws Exception {
+        @Test(priority = 16, description = "Verify the functionality of the Add ATTP Serial Manager.")
+        public void verifyAddAttpSerialManagerFunctionality() throws Exception {
                 Map<String, String> loginData = pageData(LOGIN_SHEET, "Login-Logout_TC_04");
                 Map<String, String> SerialManagerData = pageData(SERIAL_MANAGER_SHEET, "Serial-Master_TC_16");
                 LoginLogoutPage loginPage = new LoginLogoutPage(driver);
@@ -307,10 +300,32 @@ public class SerialManagerTest extends BaseTest {
                                 value(SerialManagerData, "Expected Message or Title"));
         }
 
-        @Test(priority = 17, description = "Verify the functionality of the Add JEKSON Serial Manager with 20 digit code length.")
-        public void verifyAddSNMAnager2Functionality() throws Exception {
+        @Test(priority = 17, description = "Verify the functionality of the Add RFXCEL Serial Manager.")
+        public void verifyAddRfxcelSerialManagerFunctionality() throws Exception {
                 Map<String, String> loginData = pageData(LOGIN_SHEET, "Login-Logout_TC_04");
                 Map<String, String> SerialManagerData = pageData(SERIAL_MANAGER_SHEET, "Serial-Master_TC_17");
+                LoginLogoutPage loginPage = new LoginLogoutPage(driver);
+                loginPage.open(baseUrl);
+                loginPage.loginAs(value(loginData, "username"), value(loginData, "password"));
+                SerialManagerPage serialManagerPage = new SerialManagerPage(driver);
+                serialManagerPage.openSerialManager();
+                serialManagerPage.AddSerialManager("Add", value(SerialManagerData, "Name"),
+                                value(SerialManagerData, "Serial Code Type"),
+                                value(SerialManagerData, "Serial Code Length"),
+                                value(SerialManagerData, "Serial Master"),
+                                value(SerialManagerData, "SSCC Pool 1"),
+                                null,
+                                value(SerialManagerData, "Partial SSCC Pool 1"),
+                                null);
+                Thread.sleep(2000);
+                Assert.assertEquals(serialManagerPage.getNotificationMessage(),
+                                value(SerialManagerData, "Expected Message or Title"));
+        }
+
+        @Test(priority = 18, description = "Verify the functionality of the Add JEKSON Serial Manager with 20 digit code length.")
+        public void verifyAddSNMAnager2Functionality() throws Exception {
+                Map<String, String> loginData = pageData(LOGIN_SHEET, "Login-Logout_TC_04");
+                Map<String, String> SerialManagerData = pageData(SERIAL_MANAGER_SHEET, "Serial-Master_TC_18");
                 LoginLogoutPage loginPage = new LoginLogoutPage(driver);
                 loginPage.open(baseUrl);
                 loginPage.loginAs(value(loginData, "username"), value(loginData, "password"));

@@ -2,8 +2,8 @@ package com.reetrak.automation.pages.productionmaster;
 
 import com.reetrak.automation.pages.BasePage;
 import com.reetrak.automation.pages.catalogue.InboxPage;
-import com.reetrak.automation.utilities.BatchRequestDatabaseUtils;
 import com.reetrak.automation.utilities.ConfigReader;
+import com.reetrak.automation.utilities.DatabaseUtils;
 
 import java.time.Duration;
 import java.util.Arrays;
@@ -150,21 +150,21 @@ public class BatchRequestPage extends BasePage {
 
     /** Temporarily closes a running batch in the database before testing UI reopen. */
     public void prepareTemporaryClosedBatch(String batchName) {
-        BatchRequestDatabaseUtils.temporaryCloseBatchByName(batchName);
+        DatabaseUtils.temporaryCloseBatchByName(batchName);
     }
 
     /** Executes a running batch via the backend procedure and returns the new finalStatus, or null if skipped. */
     public Integer executeRunningBatchFromBackend(String batchName) {
-        int batchId = BatchRequestDatabaseUtils.getBatchId(batchName);
-        int currentStatus = BatchRequestDatabaseUtils.getFinalStatus(batchId);
+        int batchId = DatabaseUtils.getBatchId(batchName);
+        int currentStatus = DatabaseUtils.getFinalStatus(batchId);
         if (currentStatus != 0) {
             System.out.println("Batch is not in running mode (batch: " + batchName
                     + ", finalStatus=" + currentStatus + "). Skipping backend execution.");
             return null;
         }
 
-        BatchRequestDatabaseUtils.executeBatchExecutionProcedure(batchId);
-        return BatchRequestDatabaseUtils.getFinalStatus(batchId);
+        DatabaseUtils.executeBatchExecutionProcedure(batchId);
+        return DatabaseUtils.getFinalStatus(batchId);
     }
 
     public String expectedMessage(Map<String, String> data) {
@@ -417,7 +417,7 @@ public class BatchRequestPage extends BasePage {
     private void selectReopenModeAndLine(String mode, String line) {
         WebElement dialog = waitForDialog("ReOpen/Close Batch");
         selectFieldValueIfPresent(dialog, "Select Mode", mode);
-        if (BatchRequestDatabaseUtils.isLineSelectionWithReopenBatchEnabled()) {
+        if (DatabaseUtils.isLineSelectionWithReopenBatchEnabled()) {
             selectFieldValueIfPresent(dialog, "Select Line", line);
         }
     }

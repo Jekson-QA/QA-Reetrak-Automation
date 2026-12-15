@@ -37,8 +37,7 @@
             <!-- <class name="com.reetrak.automation.tests.report.RelationshipReportTest"/> -->
             
             <!-- Warehouse Actions -->
-            <!-- <class name="com.reetrak.automation.tests.warehousemaster.DeaggregationTest"/>
-            <class name="com.reetrak.automation.tests.warehousemaster.ReaggregationTest"/> -->
+            <!-- <class name="com.reetrak.automation.tests.warehousemaster.RepackingTest"/> -->
             
             <!-- Catalogue Approvals -->
             <!-- <class name="com.reetrak.automation.tests.catalogue.InboxTest"/> -->

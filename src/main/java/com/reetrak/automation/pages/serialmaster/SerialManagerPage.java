@@ -419,4 +419,38 @@ public class SerialManagerPage extends BasePage {
         }
     }
 
+    /**
+     * Checks whether the specified SSCC Pool appears in any of the four SSCC Pool
+     * dropdowns (SSCC Pool 1/2 and Partial SSCC Pool 1/2) on Add Serial Manager.
+     */
+    public String checkSSCCPoolVisibilityInAddSerialManagerDropdowns(String codeType, String codeLength,
+            String serialMaster, String expectedPool) throws Exception {
+        addSerialManager();
+        waitForLoaderToDisappear();
+        waitUtils.waitForVisibility(serialmanagername);
+
+        selectFromDropDown(serialcodetype, codeType);
+        Thread.sleep(500);
+        selectFromDropDown(serialcodelength, codeLength);
+        Thread.sleep(500);
+        selectSerialMaster(serialMaster);
+        Thread.sleep(500);
+
+        scrollToElement(ssccpoolcheckbox);
+        click(ssccpoolcheckbox);
+        Thread.sleep(500);
+        boolean foundInPool1 = isOptionPresentInDropDown(ssccpool1dropdown, expectedPool, false, true);
+        boolean foundInPool2 = isOptionPresentInDropDown(ssccpool2dropdown, expectedPool, false, true);
+
+        scrollToElement(parialassscccheckbox);
+        click(parialassscccheckbox);
+        Thread.sleep(500);
+        boolean foundInPartialPool1 = isOptionPresentInDropDown(partialssccpool1dropdown, expectedPool, false, true);
+        boolean foundInPartialPool2 = isOptionPresentInDropDown(partialssccpool2dropdown, expectedPool, false, false);
+
+        return (foundInPool1 || foundInPool2 || foundInPartialPool1 || foundInPartialPool2)
+                ? "SSCC Pool Displayed"
+                : "SSCC Pool Not Displayed";
+    }
+
 }

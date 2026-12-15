@@ -147,4 +147,33 @@ public class POMasterPage extends BasePage {
         waitUtils.waitForVisibility(updatePoDialogTitle);
     }
 
+    private String checkDropdownOptionVisibilityOnAddPO(WebElement dropdown, String expectedOption,
+            String displayedMessage, String notDisplayedMessage) {
+        waitUtils.waitForVisibility(addButton);
+        click(addButton);
+        waitForLoaderToDisappear();
+        waitUtils.waitForVisibility(poNumberInput);
+        scrollToElement(dropdown);
+        boolean isDisplayed = isOptionPresentInDropDown(dropdown, expectedOption, true, false);
+        return isDisplayed ? displayedMessage : notDisplayedMessage;
+    }
+
+    /**
+     * Opens the Add PO dialog and checks whether the specified product appears
+     * in the Product dropdown using the dropdown search box.
+     */
+    public String checkProductVisibilityInAddPODropdown(String productOption) {
+        return checkDropdownOptionVisibilityOnAddPO(
+                productDropdown, productOption, "Product Displayed", "Product Not Displayed");
+    }
+
+    /**
+     * Opens the Add PO dialog and checks whether the specified line appears
+     * in the Line dropdown using the dropdown search box.
+     */
+    public String checkLineVisibilityInAddPODropdown(String lineOption) {
+        return checkDropdownOptionVisibilityOnAddPO(
+                lineDropdown, lineOption, "Line Displayed", "Line Not Displayed");
+    }
+
 }

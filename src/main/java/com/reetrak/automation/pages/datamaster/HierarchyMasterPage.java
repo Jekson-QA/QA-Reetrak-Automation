@@ -120,6 +120,60 @@ public class HierarchyMasterPage extends BasePage {
         RemarkandOK(driver, "ADD New Hierarchy");
     }
 
+    /**
+     * Opens Add Hierarchy Information for a Role Based hierarchy and checks whether the given role
+     * appears in Creator, Reviewer, or Approver dropdowns.
+     *
+     * @param hierarchyFor  Hierarchy For value (e.g., "Product")
+     * @param hierarchyType Hierarchy Type value (e.g., "Role Based")
+     * @param expectedRole  Role name to check (case-insensitive)
+     * @return "Role Displayed" if found in any dropdown, or "Role Not Displayed" if absent from all three
+     */
+    public String checkRoleVisibilityInRoleBasedHierarchyDropdowns(String hierarchyFor, String hierarchyType,
+            String expectedRole) throws Exception {
+        return isValuePresentInCreatorReviewerApproverDropdowns(hierarchyFor, hierarchyType, expectedRole)
+                ? "Role Displayed"
+                : "Role Not Displayed";
+    }
+
+    /**
+     * Opens Add Hierarchy Information for a User Based hierarchy and checks whether the given user
+     * appears in Creator, Reviewer, or Approver dropdowns.
+     *
+     * @param hierarchyFor  Hierarchy For value (e.g., "Product")
+     * @param hierarchyType Hierarchy Type value (e.g., "User Based")
+     * @param expectedUser  User display label to check (case-insensitive)
+     * @return "User Displayed" if found in any dropdown, or "User Not Displayed" if absent from all three
+     */
+    public String checkUserVisibilityInUserBasedHierarchyDropdowns(String hierarchyFor, String hierarchyType,
+            String expectedUser) throws Exception {
+        return isValuePresentInCreatorReviewerApproverDropdowns(hierarchyFor, hierarchyType, expectedUser)
+                ? "User Displayed"
+                : "User Not Displayed";
+    }
+
+    private boolean isValuePresentInCreatorReviewerApproverDropdowns(String hierarchyFor, String hierarchyType,
+            String expectedValue) throws Exception {
+        addHierarchyButton();
+        waitUtils.waitForVisibility(name);
+        if (hierarchyFor != null && !hierarchyFor.isBlank()) {
+            selectFromDropDown(forDropDown, hierarchyFor);
+            Thread.sleep(500);
+        }
+        selectFromDropDown(typeDropDown, hierarchyType);
+        Thread.sleep(1000);
+
+        WebElement[] targetDropdowns = { creatorDropDown, reviewerDropDown, approverDropDown };
+        for (int i = 0; i < targetDropdowns.length; i++) {
+            scrollToElement(targetDropdowns[i]);
+            boolean isLast = (i == targetDropdowns.length - 1);
+            if (isOptionPresentInDropDown(targetDropdowns[i], expectedValue, true, !isLast)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public void selectHierarchy(String value1) throws Exception {
         Thread.sleep(2000);
         By hierarchy = (By.xpath("//div[@col-id='name' and normalize-space()='" + value1 + "']"));

@@ -252,7 +252,7 @@ public class ExportBatchDetailsPage extends BasePage {
                         System.out.println("------------------------------------------------------------------");
                         System.out.println("ERROR NOTIFICATION DETECTED: " + msg);
                         System.out.println("1. Updating epcis_event configuration in database...");
-                        com.reetrak.automation.utilities.BatchRequestDatabaseUtils.updateEpcisEventConfiguration();
+                        com.reetrak.automation.utilities.DatabaseUtils.updateEpcisEventConfiguration();
 
                         System.out.println("2. Restarting server service: " + serviceName + "...");
                         restartService(serviceName);

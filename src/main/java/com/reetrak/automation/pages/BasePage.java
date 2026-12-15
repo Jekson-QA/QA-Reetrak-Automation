@@ -18,6 +18,7 @@ import java.nio.file.Paths;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.util.List;
 import java.util.Locale;
 
 import org.openqa.selenium.By;
@@ -197,6 +198,113 @@ public abstract class BasePage {
         } catch (Exception e) {
             System.out.println("Switching active element failed (likely due to native save dialog): " + e.getMessage());
         }
+    }
+
+    /**
+     * Opens a mat-select dropdown and checks whether the expected option text is present,
+     * using the common dropdown search box ({@code //input[@aria-label='dropdown search']}) when present.
+     *
+     * @param element        mat-select element to open
+     * @param expectedOption option text to match (case-insensitive)
+     * @return true if found in the dropdown options, false otherwise
+     */
+    protected boolean isOptionPresentInDropDown(WebElement element, String expectedOption) {
+        return isOptionPresentInDropDown(element, expectedOption, false);
+    }
+
+    /**
+     * Opens a mat-select dropdown, optionally requires the common dropdown search input
+     * ({@code //input[@aria-label='dropdown search']}), enters the expected value, and checks
+     * whether a matching option is displayed.
+     *
+     * @param element          mat-select element to open
+     * @param expectedOption   option text to search and match (case-insensitive)
+     * @param requireSearchBox true to wait for and require the common dropdown search box
+     * @return true if found in the dropdown options, false otherwise
+     */
+    protected boolean isOptionPresentInDropDown(WebElement element, String expectedOption, boolean requireSearchBox) {
+        return isOptionPresentInDropDown(element, expectedOption, requireSearchBox, true);
+    }
+
+    /**
+     * Opens a mat-select dropdown, optionally requires the common dropdown search input
+     * ({@code //input[@aria-label='dropdown search']}), enters the expected value, and checks
+     * whether a matching option is displayed.
+     *
+     * @param element          mat-select element to open
+     * @param expectedOption   option text to search and match (case-insensitive)
+     * @param requireSearchBox true to wait for and require the common dropdown search box
+     * @param closeDropdown    true to close the dropdown overlay after checking, false to leave it open
+     * @return true if found in the dropdown options, false otherwise
+     */
+    protected boolean isOptionPresentInDropDown(WebElement element, String expectedOption, boolean requireSearchBox,
+            boolean closeDropdown) {
+        waitForLoaderToDisappear();
+        waitUtils.waitForElementToBeClickable(element);
+        click(element);
+
+        WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(10));
+        wait.until(ExpectedConditions.visibilityOfElementLocated(
+                By.xpath("//div[contains(@class,'mat-select-panel') or contains(@class,'cdk-overlay-pane')]")));
+        try {
+            new WebDriverWait(driver, Duration.ofSeconds(3))
+                    .until(ExpectedConditions.presenceOfElementLocated(By.xpath("//mat-option")));
+        } catch (Exception ignored) {
+            // Dropdown panel opened with no options
+        }
+
+        String rawSearchText = expectedOption == null ? "" : expectedOption.trim();
+        By searchBoxLocator = By.xpath(
+                "//div[contains(@class,'cdk-overlay-pane')]//input[@aria-label='dropdown search']");
+        WebElement searchInput = null;
+        if (requireSearchBox) {
+            searchInput = wait.until(ExpectedConditions.visibilityOfElementLocated(searchBoxLocator));
+        } else {
+            List<WebElement> filters = driver.findElements(searchBoxLocator);
+            if (!filters.isEmpty() && filters.get(0).isDisplayed()) {
+                searchInput = filters.get(0);
+            }
+        }
+
+        if (searchInput != null && !rawSearchText.isEmpty()) {
+            click(searchInput);
+            searchInput.sendKeys(Keys.chord(Keys.CONTROL, "a"), Keys.DELETE);
+            searchInput.sendKeys(rawSearchText);
+            try {
+                Thread.sleep(500);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }
+
+        String target = rawSearchText.replaceAll("\\s*-\\s*", "-");
+        boolean isFound = false;
+        for (WebElement option : driver.findElements(By.xpath("//mat-option"))) {
+            String text = option.getText().trim().replaceAll("\\s*-\\s*", "-");
+            if (!text.isEmpty() && text.equalsIgnoreCase(target)) {
+                isFound = true;
+                break;
+            }
+        }
+
+        if (closeDropdown) {
+            try {
+                driver.switchTo().activeElement().sendKeys(Keys.ESCAPE);
+                try {
+                    new WebDriverWait(driver, Duration.ofSeconds(1))
+                            .until(ExpectedConditions.invisibilityOfElementLocated(
+                                    By.xpath("//div[contains(@class,'mat-select-panel')]")));
+                } catch (Exception stillOpen) {
+                    driver.switchTo().activeElement().sendKeys(Keys.ESCAPE);
+                    new WebDriverWait(driver, Duration.ofSeconds(5))
+                            .until(ExpectedConditions.invisibilityOfElementLocated(
+                                    By.xpath("//div[contains(@class,'mat-select-panel')]")));
+                }
+            } catch (Exception ignored) {
+                // Proceed if overlay closed immediately
+            }
+        }
+        return isFound;
     }
 
     // --------------- Save As Popo-up Handling : Start ---------------//
@@ -476,14 +584,5 @@ public abstract class BasePage {
             throw new RuntimeException("Command failed with exit code: " + exitCode);
         }
     }
-
-    // --------------- Database Helper Logic - Start --------------- //
-
-    protected String getDbSettingValue(String tableName, String keyColumn, String valueColumn, String keyValue) {
-        return com.reetrak.automation.utilities.DatabaseUtils.getDbSettingValue(tableName, keyColumn, valueColumn,
-                keyValue);
-    }
-
-    // --------------- Database Helper Logic - End --------------- //
 
 }

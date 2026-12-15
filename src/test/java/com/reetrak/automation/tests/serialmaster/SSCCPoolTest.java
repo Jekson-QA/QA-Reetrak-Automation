@@ -2,6 +2,7 @@ package com.reetrak.automation.tests.serialmaster;
 
 import com.reetrak.automation.pages.LoginLogoutPage;
 import com.reetrak.automation.pages.serialmaster.SSCCPoolPage;
+import com.reetrak.automation.pages.serialmaster.SerialManagerPage;
 
 import com.reetrak.automation.base.BaseTest;
 
@@ -99,10 +100,30 @@ public class SSCCPoolTest extends BaseTest {
         Assert.assertEquals(ssccPoolPage.getNotificationMessage(), value(ssccPoolData, "Expected Message or Title"));
     }
 
-    @Test(priority = 6, description = "Verification of Activate SSCC Pool functionality.")
-    public void verifyActivateSSCCPoolFunctionality() throws Exception {
+    @Test(priority = 6, description = "Verification that deactivated SSCC Pool is not displayed in Serial Manager dropdowns.")
+    public void verifyDeactivatedSSCCPoolNotDisplayedInSerialManager() throws Exception {
         Map<String, String> loginData = pageData(LOGIN_SHEET, "Login-Logout_TC_04");
         Map<String, String> ssccPoolData = pageData(SSCC_POOL_SHEET, "SSCC-Pool_TC_06");
+
+        LoginLogoutPage loginPage = new LoginLogoutPage(driver);
+        loginPage.open(baseUrl);
+        loginPage.loginAs(value(loginData, "username"), value(loginData, "password"));
+        SerialManagerPage serialManagerPage = new SerialManagerPage(driver);
+        serialManagerPage.openSerialManager();
+        String expectedPool = value(ssccPoolData, "Existing Ext Digit") + "-"
+                + value(ssccPoolData, "Existing Prefix");
+        String actualResult = serialManagerPage.checkSSCCPoolVisibilityInAddSerialManagerDropdowns(
+                "Random Number",
+                "14",
+                value(ssccPoolData, "Existing Serial Manager"),
+                expectedPool);
+        Assert.assertEquals(actualResult, value(ssccPoolData, "Expected Message or Title"));
+    }
+
+    @Test(priority = 7, description = "Verification of Activate SSCC Pool functionality.")
+    public void verifyActivateSSCCPoolFunctionality() throws Exception {
+        Map<String, String> loginData = pageData(LOGIN_SHEET, "Login-Logout_TC_04");
+        Map<String, String> ssccPoolData = pageData(SSCC_POOL_SHEET, "SSCC-Pool_TC_07");
 
         LoginLogoutPage loginPage = new LoginLogoutPage(driver);
         loginPage.open(baseUrl);
@@ -115,24 +136,8 @@ public class SSCCPoolTest extends BaseTest {
         Assert.assertEquals(ssccPoolPage.getNotificationMessage(), value(ssccPoolData, "Expected Message or Title"));
     }
 
-    @Test(priority = 7, description = "Verification of validation when adding duplicate SSCC Pool.")
+    @Test(priority = 8, description = "Verification of validation when adding duplicate SSCC Pool.")
     public void verifyAddDuplicateSSCCPoolFunctionality() throws Exception {
-        Map<String, String> loginData = pageData(LOGIN_SHEET, "Login-Logout_TC_04");
-        Map<String, String> ssccPoolData = pageData(SSCC_POOL_SHEET, "SSCC-Pool_TC_07");
-
-        LoginLogoutPage loginPage = new LoginLogoutPage(driver);
-        loginPage.open(baseUrl);
-        loginPage.loginAs(value(loginData, "username"), value(loginData, "password"));
-        SSCCPoolPage ssccPoolPage = new SSCCPoolPage(driver);
-        ssccPoolPage.openSSCCPool();
-        ssccPoolPage.AddSSCCPool(value(ssccPoolData, "Serial Manager"),
-                value(ssccPoolData, "Ext Digit"), value(ssccPoolData, "Prefix"),
-                value(ssccPoolData, "Required"), value(ssccPoolData, "Threshold"));
-        Assert.assertEquals(ssccPoolPage.getNotificationMessage(), value(ssccPoolData, "Expected Message or Title"));
-    }
-
-    @Test(priority = 8, description = "Verification of Add 2nd SSCC Pool functionality.")
-    public void verifyAdd2ndSSCCPoolFunctionality() throws Exception {
         Map<String, String> loginData = pageData(LOGIN_SHEET, "Login-Logout_TC_04");
         Map<String, String> ssccPoolData = pageData(SSCC_POOL_SHEET, "SSCC-Pool_TC_08");
 
@@ -147,8 +152,8 @@ public class SSCCPoolTest extends BaseTest {
         Assert.assertEquals(ssccPoolPage.getNotificationMessage(), value(ssccPoolData, "Expected Message or Title"));
     }
 
-    @Test(priority = 9, description = "Verification of Add 3rd SSCC Pool functionality.")
-    public void verifyAdd3rdSSCCPoolFunctionality() throws Exception {
+    @Test(priority = 9, description = "Verification of Add 2nd SSCC Pool functionality.")
+    public void verifyAdd2ndSSCCPoolFunctionality() throws Exception {
         Map<String, String> loginData = pageData(LOGIN_SHEET, "Login-Logout_TC_04");
         Map<String, String> ssccPoolData = pageData(SSCC_POOL_SHEET, "SSCC-Pool_TC_09");
 
@@ -163,8 +168,8 @@ public class SSCCPoolTest extends BaseTest {
         Assert.assertEquals(ssccPoolPage.getNotificationMessage(), value(ssccPoolData, "Expected Message or Title"));
     }
 
-    @Test(priority = 10, description = "Verification of Add 4th SSCC Pool functionality.")
-    public void verifyAdd4thSSCCPoolFunctionality() throws Exception {
+    @Test(priority = 10, description = "Verification of Add 3rd SSCC Pool functionality.")
+    public void verifyAdd3rdSSCCPoolFunctionality() throws Exception {
         Map<String, String> loginData = pageData(LOGIN_SHEET, "Login-Logout_TC_04");
         Map<String, String> ssccPoolData = pageData(SSCC_POOL_SHEET, "SSCC-Pool_TC_10");
 
@@ -179,26 +184,10 @@ public class SSCCPoolTest extends BaseTest {
         Assert.assertEquals(ssccPoolPage.getNotificationMessage(), value(ssccPoolData, "Expected Message or Title"));
     }
 
-    @Test(priority = 11, description = "Verification of REFRESH button functionality.")
-    public void verifyRefreshButtonFunctionality() throws Exception {
+    @Test(priority = 11, description = "Verification of Add 4th SSCC Pool functionality.")
+    public void verifyAdd4thSSCCPoolFunctionality() throws Exception {
         Map<String, String> loginData = pageData(LOGIN_SHEET, "Login-Logout_TC_04");
         Map<String, String> ssccPoolData = pageData(SSCC_POOL_SHEET, "SSCC-Pool_TC_11");
-
-        LoginLogoutPage loginPage = new LoginLogoutPage(driver);
-        loginPage.open(baseUrl);
-        loginPage.loginAs(value(loginData, "username"), value(loginData, "password"));
-        SSCCPoolPage ssccPoolPage = new SSCCPoolPage(driver);
-        ssccPoolPage.openSSCCPool();
-        ssccPoolPage.selectSSCCPool(value(ssccPoolData, "Existing Serial Manager"),
-                value(ssccPoolData, "Existing Prefix"), value(ssccPoolData, "Existing Ext Digit"));
-        Assert.assertEquals(ssccPoolPage.refreshButton(), value(ssccPoolData, "Expected Message or Title"));
-    }
-
-    // ------------------------------------------------------------------------
-    @Test(priority = 12, description = "Verification of Add 1st Reesource SSCC Pool functionality.")
-    public void verifyAdd1stReesourceSSCCPoolFunctionality() throws Exception {
-        Map<String, String> loginData = pageData(LOGIN_SHEET, "Login-Logout_TC_04");
-        Map<String, String> ssccPoolData = pageData(SSCC_POOL_SHEET, "SSCC-Pool_TC_12");
 
         LoginLogoutPage loginPage = new LoginLogoutPage(driver);
         loginPage.open(baseUrl);
@@ -211,8 +200,24 @@ public class SSCCPoolTest extends BaseTest {
         Assert.assertEquals(ssccPoolPage.getNotificationMessage(), value(ssccPoolData, "Expected Message or Title"));
     }
 
-    @Test(priority = 13, description = "Verification of Add 2nd Reesource SSCC Pool functionality.")
-    public void verifyAdd2ndReesourceSSCCPoolFunctionality() throws Exception {
+    @Test(priority = 12, description = "Verification of REFRESH button functionality.")
+    public void verifyRefreshButtonFunctionality() throws Exception {
+        Map<String, String> loginData = pageData(LOGIN_SHEET, "Login-Logout_TC_04");
+        Map<String, String> ssccPoolData = pageData(SSCC_POOL_SHEET, "SSCC-Pool_TC_12");
+
+        LoginLogoutPage loginPage = new LoginLogoutPage(driver);
+        loginPage.open(baseUrl);
+        loginPage.loginAs(value(loginData, "username"), value(loginData, "password"));
+        SSCCPoolPage ssccPoolPage = new SSCCPoolPage(driver);
+        ssccPoolPage.openSSCCPool();
+        ssccPoolPage.selectSSCCPool(value(ssccPoolData, "Existing Serial Manager"),
+                value(ssccPoolData, "Existing Prefix"), value(ssccPoolData, "Existing Ext Digit"));
+        Assert.assertEquals(ssccPoolPage.refreshButton(), value(ssccPoolData, "Expected Message or Title"));
+    }
+
+    // ------------------------------------------------------------------------
+    @Test(priority = 13, description = "Verification of Add 1st Reesource SSCC Pool functionality.")
+    public void verifyAdd1stReesourceSSCCPoolFunctionality() throws Exception {
         Map<String, String> loginData = pageData(LOGIN_SHEET, "Login-Logout_TC_04");
         Map<String, String> ssccPoolData = pageData(SSCC_POOL_SHEET, "SSCC-Pool_TC_13");
 
@@ -227,8 +232,8 @@ public class SSCCPoolTest extends BaseTest {
         Assert.assertEquals(ssccPoolPage.getNotificationMessage(), value(ssccPoolData, "Expected Message or Title"));
     }
 
-    @Test(priority = 14, description = "Verification of Add 1st Tracelink SSCC Pool functionality.")
-    public void verifyAdd1stTracelinkSSCCPoolFunctionality() throws Exception {
+    @Test(priority = 14, description = "Verification of Add 2nd Reesource SSCC Pool functionality.")
+    public void verifyAdd2ndReesourceSSCCPoolFunctionality() throws Exception {
         Map<String, String> loginData = pageData(LOGIN_SHEET, "Login-Logout_TC_04");
         Map<String, String> ssccPoolData = pageData(SSCC_POOL_SHEET, "SSCC-Pool_TC_14");
 
@@ -243,8 +248,8 @@ public class SSCCPoolTest extends BaseTest {
         Assert.assertEquals(ssccPoolPage.getNotificationMessage(), value(ssccPoolData, "Expected Message or Title"));
     }
 
-    @Test(priority = 15, description = "Verification of Add 2nd Tracelink SSCC Pool functionality.")
-    public void verifyAdd2ndTracelinkSSCCPoolFunctionality() throws Exception {
+    @Test(priority = 15, description = "Verification of Add 1st Tracelink SSCC Pool functionality.")
+    public void verifyAdd1stTracelinkSSCCPoolFunctionality() throws Exception {
         Map<String, String> loginData = pageData(LOGIN_SHEET, "Login-Logout_TC_04");
         Map<String, String> ssccPoolData = pageData(SSCC_POOL_SHEET, "SSCC-Pool_TC_15");
 
@@ -259,8 +264,8 @@ public class SSCCPoolTest extends BaseTest {
         Assert.assertEquals(ssccPoolPage.getNotificationMessage(), value(ssccPoolData, "Expected Message or Title"));
     }
 
-    @Test(priority = 16, description = "Verification of Add 1st RFXCEL SSCC Pool functionality.")
-    public void verifyAdd1stRFXCELSSCCPoolFunctionality() throws Exception {
+    @Test(priority = 16, description = "Verification of Add 2nd Tracelink SSCC Pool functionality.")
+    public void verifyAdd2ndTracelinkSSCCPoolFunctionality() throws Exception {
         Map<String, String> loginData = pageData(LOGIN_SHEET, "Login-Logout_TC_04");
         Map<String, String> ssccPoolData = pageData(SSCC_POOL_SHEET, "SSCC-Pool_TC_16");
 
@@ -275,8 +280,8 @@ public class SSCCPoolTest extends BaseTest {
         Assert.assertEquals(ssccPoolPage.getNotificationMessage(), value(ssccPoolData, "Expected Message or Title"));
     }
 
-    @Test(priority = 17, description = "Verification of Add 2nd RFXCEL SSCC Pool functionality.")
-    public void verifyAdd2ndRFXCELSSCCPoolFunctionality() throws Exception {
+    @Test(priority = 17, description = "Verification of Add 1st RFXCEL SSCC Pool functionality.")
+    public void verifyAdd1stRFXCELSSCCPoolFunctionality() throws Exception {
         Map<String, String> loginData = pageData(LOGIN_SHEET, "Login-Logout_TC_04");
         Map<String, String> ssccPoolData = pageData(SSCC_POOL_SHEET, "SSCC-Pool_TC_17");
 
@@ -291,8 +296,8 @@ public class SSCCPoolTest extends BaseTest {
         Assert.assertEquals(ssccPoolPage.getNotificationMessage(), value(ssccPoolData, "Expected Message or Title"));
     }
 
-    @Test(priority = 18, description = "Verification of Add 1st ATTP SSCC Pool functionality.")
-    public void verifyAdd1stATTPSSCCPoolFunctionality() throws Exception {
+    @Test(priority = 18, description = "Verification of Add 2nd RFXCEL SSCC Pool functionality.")
+    public void verifyAdd2ndRFXCELSSCCPoolFunctionality() throws Exception {
         Map<String, String> loginData = pageData(LOGIN_SHEET, "Login-Logout_TC_04");
         Map<String, String> ssccPoolData = pageData(SSCC_POOL_SHEET, "SSCC-Pool_TC_18");
 
@@ -307,10 +312,26 @@ public class SSCCPoolTest extends BaseTest {
         Assert.assertEquals(ssccPoolPage.getNotificationMessage(), value(ssccPoolData, "Expected Message or Title"));
     }
 
-    @Test(priority = 19, description = "Verification of Add 2nd ATTP SSCC Pool functionality.")
-    public void verifyAdd2ndATTPSSCCPoolFunctionality() throws Exception {
+    @Test(priority = 19, description = "Verification of Add 1st ATTP SSCC Pool functionality.")
+    public void verifyAdd1stATTPSSCCPoolFunctionality() throws Exception {
         Map<String, String> loginData = pageData(LOGIN_SHEET, "Login-Logout_TC_04");
         Map<String, String> ssccPoolData = pageData(SSCC_POOL_SHEET, "SSCC-Pool_TC_19");
+
+        LoginLogoutPage loginPage = new LoginLogoutPage(driver);
+        loginPage.open(baseUrl);
+        loginPage.loginAs(value(loginData, "username"), value(loginData, "password"));
+        SSCCPoolPage ssccPoolPage = new SSCCPoolPage(driver);
+        ssccPoolPage.openSSCCPool();
+        ssccPoolPage.AddSSCCPool(value(ssccPoolData, "Serial Manager"),
+                value(ssccPoolData, "Ext Digit"), value(ssccPoolData, "Prefix"),
+                value(ssccPoolData, "Required"), value(ssccPoolData, "Threshold"));
+        Assert.assertEquals(ssccPoolPage.getNotificationMessage(), value(ssccPoolData, "Expected Message or Title"));
+    }
+
+    @Test(priority = 20, description = "Verification of Add 2nd ATTP SSCC Pool functionality.")
+    public void verifyAdd2ndATTPSSCCPoolFunctionality() throws Exception {
+        Map<String, String> loginData = pageData(LOGIN_SHEET, "Login-Logout_TC_04");
+        Map<String, String> ssccPoolData = pageData(SSCC_POOL_SHEET, "SSCC-Pool_TC_20");
 
         LoginLogoutPage loginPage = new LoginLogoutPage(driver);
         loginPage.open(baseUrl);

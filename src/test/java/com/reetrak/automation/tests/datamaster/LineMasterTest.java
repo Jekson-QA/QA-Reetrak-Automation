@@ -2,6 +2,7 @@ package com.reetrak.automation.tests.datamaster;
 
 import com.reetrak.automation.pages.LoginLogoutPage;
 import com.reetrak.automation.pages.datamaster.LineMasterPage;
+import com.reetrak.automation.pages.productionmaster.POMasterPage;
 
 import com.reetrak.automation.base.BaseTest;
 
@@ -144,10 +145,25 @@ public class LineMasterTest extends BaseTest {
                                 value(lineMasterData, "Expected Message or Title"));
         }
 
-        @Test(priority = 8, description = "Verification of Line Activation functionality.")
-        public void verifyActivateLineFunctionality() throws Exception {
+        @Test(priority = 8, description = "Verification that deactivated Line is not displayed in PO Master line dropdown.")
+        public void verifyDeactivatedLineNotDisplayedInPOMaster() throws Exception {
                 Map<String, String> loginData = pageData(LOGIN_SHEET, "Login-Logout_TC_04");
                 Map<String, String> lineMasterData = pageData(LINE_MASTER_SHEET, "Line-Master_TC_08");
+                LoginLogoutPage loginPage = new LoginLogoutPage(driver);
+                loginPage.open(baseUrl);
+                loginPage.loginAs(value(loginData, "username"), value(loginData, "password"));
+
+                POMasterPage poMasterPage = new POMasterPage(driver);
+                poMasterPage.openPOMaster();
+                String actualResult = poMasterPage.checkLineVisibilityInAddPODropdown(
+                                value(lineMasterData, "Existing Line Name"));
+                Assert.assertEquals(actualResult, value(lineMasterData, "Expected Message or Title"));
+        }
+
+        @Test(priority = 9, description = "Verification of Line Activation functionality.")
+        public void verifyActivateLineFunctionality() throws Exception {
+                Map<String, String> loginData = pageData(LOGIN_SHEET, "Login-Logout_TC_04");
+                Map<String, String> lineMasterData = pageData(LINE_MASTER_SHEET, "Line-Master_TC_09");
                 LoginLogoutPage loginPage = new LoginLogoutPage(driver);
                 loginPage.open(baseUrl);
                 loginPage.loginAs(value(loginData, "username"), value(loginData, "password"));
@@ -161,10 +177,10 @@ public class LineMasterTest extends BaseTest {
                                 value(lineMasterData, "Expected Message or Title"));
         }
 
-        @Test(priority = 9, description = "Verification of REFRESH button functionality.")
+        @Test(priority = 10, description = "Verification of REFRESH button functionality.")
         public void verificationofRefreshButtonFunctionality() throws Exception {
                 Map<String, String> loginData = pageData(LOGIN_SHEET, "Login-Logout_TC_04");
-                Map<String, String> lineMasterData = pageData(LINE_MASTER_SHEET, "Line-Master_TC_09");
+                Map<String, String> lineMasterData = pageData(LINE_MASTER_SHEET, "Line-Master_TC_10");
                 LoginLogoutPage loginPage = new LoginLogoutPage(driver);
                 loginPage.open(baseUrl);
                 loginPage.loginAs(value(loginData, "username"), value(loginData, "password"));
@@ -176,31 +192,8 @@ public class LineMasterTest extends BaseTest {
                                 value(lineMasterData, "Expected Message or Title"));
         }
 
-        @Test(priority = 10, description = "Verification of Add New Line functionality for 1-2 Level.")
+        @Test(priority = 11, description = "Verification of Add New Line functionality for 1-2 Level.")
         public void verifyAddNewLineFunctionalityFor12Level() throws Exception {
-                Map<String, String> loginData = pageData(LOGIN_SHEET, "Login-Logout_TC_04");
-                Map<String, String> lineMasterData = pageData(LINE_MASTER_SHEET, "Line-Master_TC_10");
-                LoginLogoutPage loginPage = new LoginLogoutPage(driver);
-                loginPage.open(baseUrl);
-                loginPage.loginAs(value(loginData, "username"), value(loginData, "password"));
-
-                LineMasterPage lineMasterPage = new LineMasterPage(driver);
-                lineMasterPage.openLineMaster();
-                lineMasterPage.addLineDetails(
-                                value(lineMasterData, "New Line Name"),
-                                value(lineMasterData, "Level 1"),
-                                value(lineMasterData, "Level 2"),
-                                null,
-                                null,
-                                null,
-                                null);
-                lineMasterPage.clickSaveForNewLine(value(lineMasterData, "New Line Name", ""));
-                Assert.assertEquals(lineMasterPage.getNotificationMessage(),
-                                value(lineMasterData, "Expected Message or Title"));
-        }
-
-        @Test(priority = 11, description = "Verification of Add New Line functionality for 1-2-3 Level.")
-        public void verifyAddNewLineFunctionalityFor123Level() throws Exception {
                 Map<String, String> loginData = pageData(LOGIN_SHEET, "Login-Logout_TC_04");
                 Map<String, String> lineMasterData = pageData(LINE_MASTER_SHEET, "Line-Master_TC_11");
                 LoginLogoutPage loginPage = new LoginLogoutPage(driver);
@@ -213,7 +206,7 @@ public class LineMasterTest extends BaseTest {
                                 value(lineMasterData, "New Line Name"),
                                 value(lineMasterData, "Level 1"),
                                 value(lineMasterData, "Level 2"),
-                                value(lineMasterData, "Level 3"),
+                                null,
                                 null,
                                 null,
                                 null);
@@ -222,8 +215,8 @@ public class LineMasterTest extends BaseTest {
                                 value(lineMasterData, "Expected Message or Title"));
         }
 
-        @Test(priority = 12, description = "Verification of Add New Line functionality for 1-2-6 Level.")
-        public void verifyAddNewLineFunctionalityFor126Level() throws Exception {
+        @Test(priority = 12, description = "Verification of Add New Line functionality for 1-2-3 Level.")
+        public void verifyAddNewLineFunctionalityFor123Level() throws Exception {
                 Map<String, String> loginData = pageData(LOGIN_SHEET, "Login-Logout_TC_04");
                 Map<String, String> lineMasterData = pageData(LINE_MASTER_SHEET, "Line-Master_TC_12");
                 LoginLogoutPage loginPage = new LoginLogoutPage(driver);
@@ -236,6 +229,29 @@ public class LineMasterTest extends BaseTest {
                                 value(lineMasterData, "New Line Name"),
                                 value(lineMasterData, "Level 1"),
                                 value(lineMasterData, "Level 2"),
+                                value(lineMasterData, "Level 3"),
+                                null,
+                                null,
+                                null);
+                lineMasterPage.clickSaveForNewLine(value(lineMasterData, "New Line Name", ""));
+                Assert.assertEquals(lineMasterPage.getNotificationMessage(),
+                                value(lineMasterData, "Expected Message or Title"));
+        }
+
+        @Test(priority = 13, description = "Verification of Add New Line functionality for 1-2-6 Level.")
+        public void verifyAddNewLineFunctionalityFor126Level() throws Exception {
+                Map<String, String> loginData = pageData(LOGIN_SHEET, "Login-Logout_TC_04");
+                Map<String, String> lineMasterData = pageData(LINE_MASTER_SHEET, "Line-Master_TC_13");
+                LoginLogoutPage loginPage = new LoginLogoutPage(driver);
+                loginPage.open(baseUrl);
+                loginPage.loginAs(value(loginData, "username"), value(loginData, "password"));
+
+                LineMasterPage lineMasterPage = new LineMasterPage(driver);
+                lineMasterPage.openLineMaster();
+                lineMasterPage.addLineDetails(
+                                value(lineMasterData, "New Line Name"),
+                                value(lineMasterData, "Level 1"),
+                                value(lineMasterData, "Level 2"),
                                 null,
                                 null,
                                 null,
@@ -245,10 +261,10 @@ public class LineMasterTest extends BaseTest {
                                 value(lineMasterData, "Expected Message or Title"));
         }
 
-        @Test(priority = 13, description = "Verification of Add New Line functionality for 1-2-3-6 Level.")
+        @Test(priority = 14, description = "Verification of Add New Line functionality for 1-2-3-6 Level.")
         public void verifyAddNewLineFunctionalityFor1236Level() throws Exception {
                 Map<String, String> loginData = pageData(LOGIN_SHEET, "Login-Logout_TC_04");
-                Map<String, String> lineMasterData = pageData(LINE_MASTER_SHEET, "Line-Master_TC_13");
+                Map<String, String> lineMasterData = pageData(LINE_MASTER_SHEET, "Line-Master_TC_14");
                 LoginLogoutPage loginPage = new LoginLogoutPage(driver);
                 loginPage.open(baseUrl);
                 loginPage.loginAs(value(loginData, "username"), value(loginData, "password"));
@@ -268,31 +284,8 @@ public class LineMasterTest extends BaseTest {
                                 value(lineMasterData, "Expected Message or Title"));
         }
 
-        @Test(priority = 14, description = "Verification of Add New Line functionality for 2 Level.")
+        @Test(priority = 15, description = "Verification of Add New Line functionality for 2 Level.")
         public void verifyAddNewLineFunctionalityFor2Level() throws Exception {
-                Map<String, String> loginData = pageData(LOGIN_SHEET, "Login-Logout_TC_04");
-                Map<String, String> lineMasterData = pageData(LINE_MASTER_SHEET, "Line-Master_TC_14");
-                LoginLogoutPage loginPage = new LoginLogoutPage(driver);
-                loginPage.open(baseUrl);
-                loginPage.loginAs(value(loginData, "username"), value(loginData, "password"));
-
-                LineMasterPage lineMasterPage = new LineMasterPage(driver);
-                lineMasterPage.openLineMaster();
-                lineMasterPage.addLineDetails(
-                                value(lineMasterData, "New Line Name"),
-                                null,
-                                value(lineMasterData, "Level 2"),
-                                null,
-                                null,
-                                null,
-                                null);
-                lineMasterPage.clickSaveForNewLine(value(lineMasterData, "New Line Name", ""));
-                Assert.assertEquals(lineMasterPage.getNotificationMessage(),
-                                value(lineMasterData, "Expected Message or Title"));
-        }
-
-        @Test(priority = 15, description = "Verification of Add New Line functionality for 2-3 Level.")
-        public void verifyAddNewLineFunctionalityFor23Level() throws Exception {
                 Map<String, String> loginData = pageData(LOGIN_SHEET, "Login-Logout_TC_04");
                 Map<String, String> lineMasterData = pageData(LINE_MASTER_SHEET, "Line-Master_TC_15");
                 LoginLogoutPage loginPage = new LoginLogoutPage(driver);
@@ -305,7 +298,7 @@ public class LineMasterTest extends BaseTest {
                                 value(lineMasterData, "New Line Name"),
                                 null,
                                 value(lineMasterData, "Level 2"),
-                                value(lineMasterData, "Level 3"),
+                                null,
                                 null,
                                 null,
                                 null);
@@ -314,8 +307,8 @@ public class LineMasterTest extends BaseTest {
                                 value(lineMasterData, "Expected Message or Title"));
         }
 
-        @Test(priority = 16, description = "Verification of Add New Line functionality for 2-3-6 Level.")
-        public void verifyAddNewLineFunctionalityFor236Level() throws Exception {
+        @Test(priority = 16, description = "Verification of Add New Line functionality for 2-3 Level.")
+        public void verifyAddNewLineFunctionalityFor23Level() throws Exception {
                 Map<String, String> loginData = pageData(LOGIN_SHEET, "Login-Logout_TC_04");
                 Map<String, String> lineMasterData = pageData(LINE_MASTER_SHEET, "Line-Master_TC_16");
                 LoginLogoutPage loginPage = new LoginLogoutPage(driver);
@@ -331,16 +324,39 @@ public class LineMasterTest extends BaseTest {
                                 value(lineMasterData, "Level 3"),
                                 null,
                                 null,
+                                null);
+                lineMasterPage.clickSaveForNewLine(value(lineMasterData, "New Line Name", ""));
+                Assert.assertEquals(lineMasterPage.getNotificationMessage(),
+                                value(lineMasterData, "Expected Message or Title"));
+        }
+
+        @Test(priority = 17, description = "Verification of Add New Line functionality for 2-3-6 Level.")
+        public void verifyAddNewLineFunctionalityFor236Level() throws Exception {
+                Map<String, String> loginData = pageData(LOGIN_SHEET, "Login-Logout_TC_04");
+                Map<String, String> lineMasterData = pageData(LINE_MASTER_SHEET, "Line-Master_TC_17");
+                LoginLogoutPage loginPage = new LoginLogoutPage(driver);
+                loginPage.open(baseUrl);
+                loginPage.loginAs(value(loginData, "username"), value(loginData, "password"));
+
+                LineMasterPage lineMasterPage = new LineMasterPage(driver);
+                lineMasterPage.openLineMaster();
+                lineMasterPage.addLineDetails(
+                                value(lineMasterData, "New Line Name"),
+                                null,
+                                value(lineMasterData, "Level 2"),
+                                value(lineMasterData, "Level 3"),
+                                null,
+                                null,
                                 value(lineMasterData, "Level 6"));
                 lineMasterPage.clickSaveForNewLine(value(lineMasterData, "New Line Name", ""));
                 Assert.assertEquals(lineMasterPage.getNotificationMessage(),
                                 value(lineMasterData, "Expected Message or Title"));
         }
 
-        @Test(priority = 17, description = "Verification of Add New Line functionality for 3 Level.")
+        @Test(priority = 18, description = "Verification of Add New Line functionality for 3 Level.")
         public void verifyAddNewLineFunctionalityFor3Level() throws Exception {
                 Map<String, String> loginData = pageData(LOGIN_SHEET, "Login-Logout_TC_04");
-                Map<String, String> lineMasterData = pageData(LINE_MASTER_SHEET, "Line-Master_TC_17");
+                Map<String, String> lineMasterData = pageData(LINE_MASTER_SHEET, "Line-Master_TC_18");
                 LoginLogoutPage loginPage = new LoginLogoutPage(driver);
                 loginPage.open(baseUrl);
                 loginPage.loginAs(value(loginData, "username"), value(loginData, "password"));
@@ -360,10 +376,10 @@ public class LineMasterTest extends BaseTest {
                                 value(lineMasterData, "Expected Message or Title"));
         }
 
-        @Test(priority = 18, description = "Verification of Add New Line functionality for 2-3-4 Level.")
+        @Test(priority = 19, description = "Verification of Add New Line functionality for 2-3-4 Level.")
         public void verifyAddNewLineFunctionalityFor234Level() throws Exception {
                 Map<String, String> loginData = pageData(LOGIN_SHEET, "Login-Logout_TC_04");
-                Map<String, String> lineMasterData = pageData(LINE_MASTER_SHEET, "Line-Master_TC_18");
+                Map<String, String> lineMasterData = pageData(LINE_MASTER_SHEET, "Line-Master_TC_19");
                 LoginLogoutPage loginPage = new LoginLogoutPage(driver);
                 loginPage.open(baseUrl);
                 loginPage.loginAs(value(loginData, "username"), value(loginData, "password"));

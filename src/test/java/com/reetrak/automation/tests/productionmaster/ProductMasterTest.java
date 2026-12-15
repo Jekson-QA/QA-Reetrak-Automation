@@ -1,6 +1,7 @@
 package com.reetrak.automation.tests.productionmaster;
 
 import com.reetrak.automation.pages.LoginLogoutPage;
+import com.reetrak.automation.pages.productionmaster.POMasterPage;
 import com.reetrak.automation.pages.productionmaster.ProductMasterPage;
 import java.util.Map;
 
@@ -13,17 +14,6 @@ public class ProductMasterTest extends BaseTest {
 
         private static final String LOGIN_SHEET = "testdata.login.sheet";
         private static final String PRODUCT_SHEET = "testdata.product.sheet";
-
-        private String expectedMessage(Map<String, String> data) {
-                String approveVal = value(data, "approve", value(data, "Approve", value(data, "APPROVE", "")));
-                if ("Yes".equalsIgnoreCase(approveVal)) {
-                        String inboxMsg = value(data, "Expected Message From Inbox", "");
-                        if (inboxMsg != null && !inboxMsg.isBlank()) {
-                                return inboxMsg;
-                        }
-                }
-                return value(data, "Expected Message or Title", "");
-        }
 
         @Test(priority = 1, description = "Verify that the Product Master menu opens successfully.")
         public void verifyProductMasterMenuOpens() throws Exception {
@@ -107,7 +97,7 @@ public class ProductMasterTest extends BaseTest {
                                 value(productData, "Hierarchy Name", ""),
                                 productData);
                 Assert.assertEquals(productPage.getNotificationMessage(),
-                                expectedMessage(productData));
+                                productPage.expectedMessage(productData));
         }
 
         @Test(priority = 5, description = "Verify Serialization product can be added successfully (2 Level).")
@@ -142,7 +132,7 @@ public class ProductMasterTest extends BaseTest {
                                 value(productData, "Hierarchy Name", ""),
                                 productData);
                 Assert.assertEquals(productPage.getNotificationMessage(),
-                                expectedMessage(productData));
+                                productPage.expectedMessage(productData));
         }
 
         @Test(priority = 6, description = "Verify Serialization product can be added successfully (2-3 Level).")
@@ -177,7 +167,7 @@ public class ProductMasterTest extends BaseTest {
                                 value(productData, "Hierarchy Name", ""),
                                 productData);
                 Assert.assertEquals(productPage.getNotificationMessage(),
-                                expectedMessage(productData));
+                                productPage.expectedMessage(productData));
         }
 
         @Test(priority = 7, description = "Verify Serialization product can be added successfully (1-2-3 Level).")
@@ -212,7 +202,7 @@ public class ProductMasterTest extends BaseTest {
                                 value(productData, "Hierarchy Name", ""),
                                 productData);
                 Assert.assertEquals(productPage.getNotificationMessage(),
-                                expectedMessage(productData));
+                                productPage.expectedMessage(productData));
         }
 
         @Test(priority = 8, description = "Verify Serialization product can be added successfully (2-3-4 Level).")
@@ -247,7 +237,7 @@ public class ProductMasterTest extends BaseTest {
                                 value(productData, "Hierarchy Name", ""),
                                 productData);
                 Assert.assertEquals(productPage.getNotificationMessage(),
-                                expectedMessage(productData));
+                                productPage.expectedMessage(productData));
         }
 
         @Test(priority = 9, description = "Verify Serialization product can be added successfully (1-2-3-6 Level with 6th-SSCC & 2nd-Partial).")
@@ -282,7 +272,7 @@ public class ProductMasterTest extends BaseTest {
                                 value(productData, "Hierarchy Name", ""),
                                 productData);
                 Assert.assertEquals(productPage.getNotificationMessage(),
-                                expectedMessage(productData));
+                                productPage.expectedMessage(productData));
         }
 
         @Test(priority = 10, description = "Verify Serialization product can be added successfully (2-3-4-6 Level with 6th-SSCC & 3rd-Partial).")
@@ -317,7 +307,7 @@ public class ProductMasterTest extends BaseTest {
                                 value(productData, "Hierarchy Name", ""),
                                 productData);
                 Assert.assertEquals(productPage.getNotificationMessage(),
-                                expectedMessage(productData));
+                                productPage.expectedMessage(productData));
         }
 
         // ---------------- Non-Serialization Products ----------------
@@ -354,7 +344,7 @@ public class ProductMasterTest extends BaseTest {
                                 value(productData, "Hierarchy Name", ""),
                                 productData);
                 Assert.assertEquals(productPage.getNotificationMessage(),
-                                expectedMessage(productData));
+                                productPage.expectedMessage(productData));
         }
 
         @Test(priority = 12, description = "Verify Non-Serialization product can be added successfully (2-3-4 Level).")
@@ -389,7 +379,7 @@ public class ProductMasterTest extends BaseTest {
                                 value(productData, "Hierarchy Name", ""),
                                 productData);
                 Assert.assertEquals(productPage.getNotificationMessage(),
-                                expectedMessage(productData));
+                                productPage.expectedMessage(productData));
         }
 
         // ---------------- Aggregation Products ----------------
@@ -426,7 +416,7 @@ public class ProductMasterTest extends BaseTest {
                                 value(productData, "Hierarchy Name", ""),
                                 productData);
                 Assert.assertEquals(productPage.getNotificationMessage(),
-                                expectedMessage(productData));
+                                productPage.expectedMessage(productData));
         }
 
         @Test(priority = 14, description = "Verify Aggregation product can be added successfully (1-2-3 Level).")
@@ -461,7 +451,7 @@ public class ProductMasterTest extends BaseTest {
                                 value(productData, "Hierarchy Name", ""),
                                 productData);
                 Assert.assertEquals(productPage.getNotificationMessage(),
-                                expectedMessage(productData));
+                                productPage.expectedMessage(productData));
         }
 
         @Test(priority = 15, description = "Verify Aggregation product can be added successfully (1-2-3 Level with 3rd-SSCC).")
@@ -496,7 +486,7 @@ public class ProductMasterTest extends BaseTest {
                                 value(productData, "Hierarchy Name", ""),
                                 productData);
                 Assert.assertEquals(productPage.getNotificationMessage(),
-                                expectedMessage(productData));
+                                productPage.expectedMessage(productData));
         }
 
         @Test(priority = 16, description = "Verify Aggregation product can be added successfully (1-2-3-6 Level with 6th-SSCC).")
@@ -531,7 +521,7 @@ public class ProductMasterTest extends BaseTest {
                                 value(productData, "Hierarchy Name", ""),
                                 productData);
                 Assert.assertEquals(productPage.getNotificationMessage(),
-                                expectedMessage(productData));
+                                productPage.expectedMessage(productData));
         }
 
         @Test(priority = 17, description = "Verify Aggregation product can be added successfully (2-3 Level with 3rd-SSCC).")
@@ -566,7 +556,7 @@ public class ProductMasterTest extends BaseTest {
                                 value(productData, "Hierarchy Name", ""),
                                 productData);
                 Assert.assertEquals(productPage.getNotificationMessage(),
-                                expectedMessage(productData));
+                                productPage.expectedMessage(productData));
         }
 
         @Test(priority = 18, description = "Verify Aggregation product can be added successfully (2-3-4 Level with 4th-SSCC).")
@@ -601,7 +591,7 @@ public class ProductMasterTest extends BaseTest {
                                 value(productData, "Hierarchy Name", ""),
                                 productData);
                 Assert.assertEquals(productPage.getNotificationMessage(),
-                                expectedMessage(productData));
+                                productPage.expectedMessage(productData));
         }
 
         @Test(priority = 19, description = "Verify Aggregation product can be added successfully (2-3-6 Level with 6th-SSCC).")
@@ -636,7 +626,7 @@ public class ProductMasterTest extends BaseTest {
                                 value(productData, "Hierarchy Name", ""),
                                 productData);
                 Assert.assertEquals(productPage.getNotificationMessage(),
-                                expectedMessage(productData));
+                                productPage.expectedMessage(productData));
         }
 
         @Test(priority = 20, description = "Verify Aggregation product can be added successfully (2-3-4-6 Level with 6th-SSCC).")
@@ -671,7 +661,7 @@ public class ProductMasterTest extends BaseTest {
                                 value(productData, "Hierarchy Name", ""),
                                 productData);
                 Assert.assertEquals(productPage.getNotificationMessage(),
-                                expectedMessage(productData));
+                                productPage.expectedMessage(productData));
         }
 
         @Test(priority = 21, description = "Verify Aggregation product with multiple SSCC can be added successfully (2-3-4-6 Level with 4th & 6th-SSCC).")
@@ -706,7 +696,7 @@ public class ProductMasterTest extends BaseTest {
                                 value(productData, "Hierarchy Name", ""),
                                 productData);
                 Assert.assertEquals(productPage.getNotificationMessage(),
-                                expectedMessage(productData));
+                                productPage.expectedMessage(productData));
         }
 
         @Test(priority = 22, description = "Verify Aggregation product with multiple SSCC can be added successfully (1-2-3-6 Level with 3rd & 6th-SSCC).")
@@ -741,7 +731,7 @@ public class ProductMasterTest extends BaseTest {
                                 value(productData, "Hierarchy Name", ""),
                                 productData);
                 Assert.assertEquals(productPage.getNotificationMessage(),
-                                expectedMessage(productData));
+                                productPage.expectedMessage(productData));
         }
 
         // ---------------- Copy, Status & Update Products ----------------
@@ -769,7 +759,7 @@ public class ProductMasterTest extends BaseTest {
                                 productData);
 
                 Assert.assertEquals(productPage.getNotificationMessage(),
-                                expectedMessage(productData));
+                                productPage.expectedMessage(productData));
         }
 
         @Test(priority = 24, description = "Verify that an active product can be deactivated successfully.")
@@ -788,14 +778,30 @@ public class ProductMasterTest extends BaseTest {
                                 value(productData, "Existing Product Name", ""),
                                 value(productData, "Existing Product Code", ""));
                 Assert.assertEquals(productPage.getNotificationMessage(),
-                                expectedMessage(productData));
+                                productPage.expectedMessage(productData));
         }
 
-        @Test(priority = 25, description = "Verify that a deactivated product can be activated successfully.")
+        @Test(priority = 25, description = "Verification that deactivated Product is not displayed in PO Master product dropdown.")
+        public void verifyDeactivatedProductNotDisplayedInPOMaster() throws Exception {
+                Map<String, String> loginData = pageData(LOGIN_SHEET, "Login-Logout_TC_04");
+                Map<String, String> productData = pageData(PRODUCT_SHEET, "Product-Master_TC_25");
+                LoginLogoutPage loginPage = new LoginLogoutPage(driver);
+                loginPage.open(baseUrl);
+                loginPage.loginAs(value(loginData, "username"), value(loginData, "password"));
+
+                POMasterPage poMasterPage = new POMasterPage(driver);
+                poMasterPage.openPOMaster();
+                String expectedProduct = value(productData, "Existing Product Code", "") + "-"
+                                + value(productData, "Existing Product Name", "");
+                String actualResult = poMasterPage.checkProductVisibilityInAddPODropdown(expectedProduct);
+                Assert.assertEquals(actualResult, value(productData, "Expected Message or Title"));
+        }
+
+        @Test(priority = 26, description = "Verify that a deactivated product can be activated successfully.")
         public void verifyActivateProductFunctionality() throws Exception {
                 Map<String, String> loginData = pageData(LOGIN_SHEET, "Login-Logout_TC_04");
                 Map<String, String> productData = pageData(PRODUCT_SHEET,
-                                "Product-Master_TC_25");
+                                "Product-Master_TC_26");
                 LoginLogoutPage loginPage = new LoginLogoutPage(driver);
                 loginPage.open(baseUrl);
                 loginPage.loginAs(value(loginData, "username"), value(loginData,
@@ -807,15 +813,15 @@ public class ProductMasterTest extends BaseTest {
                                 value(productData, "Existing Product Name", ""),
                                 value(productData, "Existing Product Code", ""));
                 Assert.assertEquals(productPage.getNotificationMessage(),
-                                expectedMessage(productData));
+                                productPage.expectedMessage(productData));
         }
 
-        @Test(priority = 26, description = "Verify that an existing product can be updated from (1-2-3-6 Level) to (2-3-4-6 Level).")
+        @Test(priority = 27, description = "Verify that an existing product can be updated from (1-2-3-6 Level) to (2-3-4-6 Level).")
         public void verifyUpdateProductFunctionality_1_2_3_6_to_2_3_4_6_Level()
                         throws Exception {
                 Map<String, String> loginData = pageData(LOGIN_SHEET, "Login-Logout_TC_04");
                 Map<String, String> productData = pageData(PRODUCT_SHEET,
-                                "Product-Master_TC_26");
+                                "Product-Master_TC_27");
                 LoginLogoutPage loginPage = new LoginLogoutPage(driver);
                 loginPage.open(baseUrl);
                 loginPage.loginAs(value(loginData, "username"), value(loginData,
@@ -845,49 +851,11 @@ public class ProductMasterTest extends BaseTest {
                                 value(productData, "Hierarchy Name", ""),
                                 productData);
                 Assert.assertEquals(productPage.getNotificationMessage(),
-                                expectedMessage(productData));
+                                productPage.expectedMessage(productData));
         }
 
-        @Test(priority = 27, description = "Verify that an existing product can be updated by removing a single level (-1 Level).")
+        @Test(priority = 28, description = "Verify that an existing product can be updated by removing a single level (-1 Level).")
         public void verifyUpdateProductSingleLevelRemove_Functionality() throws Exception {
-                Map<String, String> loginData = pageData(LOGIN_SHEET, "Login-Logout_TC_04");
-                Map<String, String> productData = pageData(PRODUCT_SHEET,
-                                "Product-Master_TC_27");
-                LoginLogoutPage loginPage = new LoginLogoutPage(driver);
-                loginPage.open(baseUrl);
-                loginPage.loginAs(value(loginData, "username"), value(loginData,
-                                "password"));
-
-                ProductMasterPage productPage = new ProductMasterPage(driver);
-                productPage.openProductMaster();
-                productPage.updateProductLevel(
-                                value(productData, "Existing Product Name", ""),
-                                value(productData, "Existing Product Code", ""),
-                                value(productData, "productname", ""),
-                                value(productData, "productcode", ""),
-                                value(productData, "customercode", ""),
-                                value(productData, "serialmanager", ""),
-                                value(productData, "description", ""),
-                                value(productData, "compliance", ""),
-                                value(productData, "country", ""),
-                                value(productData, "unitprice", ""),
-                                value(productData, "packagesize", ""),
-                                value(productData, "packagingtype", ""),
-                                value(productData, "tradetype", ""),
-                                value(productData, "nooflevels", ""),
-                                value(productData, "productformtype", ""),
-                                value(productData, "barcodedate", ""),
-                                value(productData, "ocrexpdate", ""),
-                                value(productData, "ocrmfgdate", ""),
-                                value(productData, "Hierarchy Name", ""),
-                                productData);
-                Assert.assertEquals(productPage.getNotificationMessage(),
-                                expectedMessage(productData));
-        }
-
-        @Test(priority = 28, description = "Verify that an existing product can be updated by adding a single level (+1 Level).")
-
-        public void verifyUpdateProductSingleLevelAdd_Functionality() throws Exception {
                 Map<String, String> loginData = pageData(LOGIN_SHEET, "Login-Logout_TC_04");
                 Map<String, String> productData = pageData(PRODUCT_SHEET,
                                 "Product-Master_TC_28");
@@ -920,7 +888,45 @@ public class ProductMasterTest extends BaseTest {
                                 value(productData, "Hierarchy Name", ""),
                                 productData);
                 Assert.assertEquals(productPage.getNotificationMessage(),
-                                expectedMessage(productData));
+                                productPage.expectedMessage(productData));
+        }
+
+        @Test(priority = 29, description = "Verify that an existing product can be updated by adding a single level (+1 Level).")
+
+        public void verifyUpdateProductSingleLevelAdd_Functionality() throws Exception {
+                Map<String, String> loginData = pageData(LOGIN_SHEET, "Login-Logout_TC_04");
+                Map<String, String> productData = pageData(PRODUCT_SHEET,
+                                "Product-Master_TC_29");
+                LoginLogoutPage loginPage = new LoginLogoutPage(driver);
+                loginPage.open(baseUrl);
+                loginPage.loginAs(value(loginData, "username"), value(loginData,
+                                "password"));
+
+                ProductMasterPage productPage = new ProductMasterPage(driver);
+                productPage.openProductMaster();
+                productPage.updateProductLevel(
+                                value(productData, "Existing Product Name", ""),
+                                value(productData, "Existing Product Code", ""),
+                                value(productData, "productname", ""),
+                                value(productData, "productcode", ""),
+                                value(productData, "customercode", ""),
+                                value(productData, "serialmanager", ""),
+                                value(productData, "description", ""),
+                                value(productData, "compliance", ""),
+                                value(productData, "country", ""),
+                                value(productData, "unitprice", ""),
+                                value(productData, "packagesize", ""),
+                                value(productData, "packagingtype", ""),
+                                value(productData, "tradetype", ""),
+                                value(productData, "nooflevels", ""),
+                                value(productData, "productformtype", ""),
+                                value(productData, "barcodedate", ""),
+                                value(productData, "ocrexpdate", ""),
+                                value(productData, "ocrmfgdate", ""),
+                                value(productData, "Hierarchy Name", ""),
+                                productData);
+                Assert.assertEquals(productPage.getNotificationMessage(),
+                                productPage.expectedMessage(productData));
         }
 
 }

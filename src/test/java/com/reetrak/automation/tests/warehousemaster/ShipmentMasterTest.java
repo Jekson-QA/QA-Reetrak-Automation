@@ -115,10 +115,12 @@ public class ShipmentMasterTest extends BaseTest {
                     continue;
                 }
                 try {
-                    boolean created = addShipment(shipmentPage, batchName, sourceDest, remark, expectedMessage);
-                    if (!created) {
+                    String actualMessage = shipmentPage.addShipment(batchName, sourceDest, remark);
+                    if (actualMessage == null) {
                         System.out.println("Shipment for batch " + batchName + " (" + poTestCaseId
                                 + ") could not be generated / already generated; clicked Cancel and moving to next shipment.");
+                    } else if (expectedMessage != null && !expectedMessage.isBlank()) {
+                        Assert.assertEquals(actualMessage, expectedMessage);
                     }
                 } catch (Exception e) {
                     System.out.println("Warning: Failed to add shipment for batch " + batchName + " (" + poTestCaseId
@@ -135,75 +137,10 @@ public class ShipmentMasterTest extends BaseTest {
             if (batchName == null || batchName.isBlank()) {
                 batchName = value(testData, "Batch", "");
             }
-            addShipment(shipmentPage, batchName, sourceDest, remark, expectedMessage);
-        }
-    }
-
-    private boolean addShipment(ShipmentMasterPage shipmentPage, String batchName, String sourceDest, String remark,
-            String expectedMessage) {
-        if (!shipmentPage.isShipmentModalDisplayed()) {
-            shipmentPage.clickAdd();
-        }
-        Assert.assertTrue(shipmentPage.isShipmentModalDisplayed(),
-                "TraceLink/EPCIS Information modal did not open after clicking + ADD on Shipment tab!");
-
-        try {
-            shipmentPage.selectBatch(batchName);
-        } catch (Exception e) {
-            System.out.println("Could not select batch " + batchName + ", clicking Cancel and moving to next shipment: "
-                    + e.getMessage());
-            shipmentPage.clickShipmentCancel();
-            return false;
-        }
-
-        if (shipmentPage.isShipmentAlreadyGenerated()) {
-            System.out.println("Shipment already generated for batch " + batchName
-                    + ". Clicking Cancel and moving to next shipment.");
-            shipmentPage.clickShipmentCancel();
-            return false;
-        }
-
-        shipmentPage.selectSourceDestination(sourceDest);
-        shipmentPage.clickCodeList();
-
-        if (!shipmentPage.hasAvailableCodes()) {
-            System.out.println("Batch " + batchName
-                    + " has no serial numbers (Total S/N : 0/0). Clicking Cancel and moving to next shipment.");
-            shipmentPage.clickShipmentCancel();
-            return false;
-        }
-
-        boolean codesAvailable = shipmentPage.clickToViewCodes();
-        if (!codesAvailable) {
-            System.out.println("No serialized codes available for batch " + batchName
-                    + ". Clicking Cancel and moving to next shipment.");
-            shipmentPage.clickShipmentCancel();
-            return false;
-        }
-
-        shipmentPage.selectAllCodes();
-        shipmentPage.clickShipmentSave(remark);
-
-        String actualMessage = shipmentPage.getNotificationMessage();
-        if (actualMessage != null
-                && (actualMessage.toLowerCase().contains("already") || actualMessage.toLowerCase().contains("exist")
-                        || actualMessage.toLowerCase().contains("select the code"))) {
-            System.out.println("Notification indicates shipment cannot be completed for batch " + batchName + " ("
-                    + actualMessage + "). Clicking Cancel and moving to next shipment.");
-            shipmentPage.closeNotification();
-            try {
-                if (shipmentPage.isShipmentModalDisplayed()) {
-                    shipmentPage.clickShipmentCancel();
-                }
-            } catch (Exception ignored) {
+            String actualMessage = shipmentPage.addShipment(batchName, sourceDest, remark);
+            if (actualMessage != null && expectedMessage != null && !expectedMessage.isBlank()) {
+                Assert.assertEquals(actualMessage, expectedMessage);
             }
-            return false;
         }
-
-        if (expectedMessage != null && !expectedMessage.isBlank()) {
-            Assert.assertEquals(actualMessage, expectedMessage);
-        }
-        shipmentPage.closeNotification();
-        return true;
     }
 }

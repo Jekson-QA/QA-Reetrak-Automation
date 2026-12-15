@@ -223,4 +223,133 @@ public class RelationshipReportPage extends BasePage {
             Thread.currentThread().interrupt();
         }
     }
+
+    /**
+     * Polls workspace downloads and user Downloads folders for the generated Relationship
+     * Report CSV, renames .tmp files if needed, moves to workspace downloads, and returns it.
+     */
+    public java.io.File waitForDownloadAndMove(String batchName) throws Exception {
+        java.io.File workspaceDir = new java.io.File(System.getProperty("user.dir"), "downloads");
+        java.io.File homeDownloadsDir = new java.io.File(System.getProperty("user.home"), "Downloads");
+        if (!workspaceDir.exists()) {
+            workspaceDir.mkdirs();
+        }
+
+        java.io.File downloadedFile = null;
+        boolean foundInHome = false;
+        int timeoutSeconds = 30;
+
+        for (int i = 0; i < timeoutSeconds; i++) {
+            downloadedFile = findReadyReportFile(workspaceDir, batchName);
+            if (downloadedFile != null) {
+                foundInHome = false;
+                break;
+            }
+
+            downloadedFile = findReadyReportFile(homeDownloadsDir, batchName);
+            if (downloadedFile != null) {
+                foundInHome = true;
+                break;
+            }
+
+            java.io.File renamedWs = checkAndRenameTmpFile(workspaceDir, batchName);
+            if (renamedWs != null) {
+                downloadedFile = renamedWs;
+                foundInHome = false;
+                break;
+            }
+
+            java.io.File renamedHome = checkAndRenameTmpFile(homeDownloadsDir, batchName);
+            if (renamedHome != null) {
+                downloadedFile = renamedHome;
+                foundInHome = true;
+                break;
+            }
+
+            Thread.sleep(1000);
+        }
+
+        if (downloadedFile == null) {
+            return null;
+        }
+
+        if (foundInHome) {
+            java.io.File destFile = new java.io.File(workspaceDir, downloadedFile.getName());
+            if (destFile.exists()) {
+                destFile.delete();
+            }
+            boolean moved = downloadedFile.renameTo(destFile);
+            if (!moved) {
+                java.nio.file.Files.copy(downloadedFile.toPath(), destFile.toPath(),
+                        java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                downloadedFile.delete();
+            }
+            return destFile.exists() ? destFile : null;
+        }
+        return downloadedFile;
+    }
+
+    private java.io.File findReadyReportFile(java.io.File dir, String batchName) {
+        if (dir == null || !dir.exists()) {
+            return null;
+        }
+        java.io.File[] files = dir.listFiles();
+        if (files == null) {
+            return null;
+        }
+        for (java.io.File file : files) {
+            String name = file.getName();
+            if (name.toLowerCase().contains(batchName.toLowerCase())
+                    && name.toLowerCase().contains("relationship report")
+                    && !name.endsWith(".tmp") && !name.endsWith(".crdownload")) {
+                if (System.currentTimeMillis() - file.lastModified() < 600000
+                        && file.exists() && file.length() > 0 && isFileClosed(file)) {
+                    return file;
+                }
+            }
+        }
+        return null;
+    }
+
+    private boolean isFileClosed(java.io.File file) {
+        try (java.io.FileInputStream fis = new java.io.FileInputStream(file)) {
+            fis.read();
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private java.io.File checkAndRenameTmpFile(java.io.File dir, String batchName) {
+        if (dir == null || !dir.exists()) {
+            return null;
+        }
+        java.io.File[] files = dir.listFiles();
+        if (files == null) {
+            return null;
+        }
+        for (java.io.File file : files) {
+            if (file.getName().toLowerCase().endsWith(".tmp")
+                    && System.currentTimeMillis() - file.lastModified() < 600000
+                    && file.exists() && file.length() > 0 && isFileClosed(file)) {
+                try {
+                    String content = java.nio.file.Files.readString(file.toPath());
+                    if (content.contains(batchName)) {
+                        java.io.File renamedFile = new java.io.File(dir,
+                                "Relationship Report_" + batchName + ".csv");
+                        if (renamedFile.exists()) {
+                            renamedFile.delete();
+                        }
+                        if (file.renameTo(renamedFile)) {
+                            return renamedFile;
+                        }
+                    }
+                } catch (Exception e) {
+                    System.out.println("Warning: Failed to read/rename .tmp file " + file.getName() + ": "
+                            + e.getMessage());
+                }
+            }
+        }
+        return null;
+    }
 }

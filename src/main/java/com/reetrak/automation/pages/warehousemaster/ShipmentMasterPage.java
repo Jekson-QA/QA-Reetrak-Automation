@@ -644,4 +644,75 @@ public class ShipmentMasterPage extends BasePage {
             Thread.currentThread().interrupt();
         }
     }
+
+    /**
+     * Executes the add-shipment modal workflow for a single batch.
+     *
+     * @return the success notification message if created, or null if skipped/unavailable
+     */
+    public String addShipment(String batchName, String sourceDest, String remark) {
+        if (!isShipmentModalDisplayed()) {
+            clickAdd();
+        }
+        if (!isShipmentModalDisplayed()) {
+            throw new IllegalStateException(
+                    "TraceLink/EPCIS Information modal did not open after clicking + ADD on Shipment tab!");
+        }
+
+        try {
+            selectBatch(batchName);
+        } catch (Exception e) {
+            System.out.println("Could not select batch " + batchName + ", clicking Cancel and moving to next shipment: "
+                    + e.getMessage());
+            clickShipmentCancel();
+            return null;
+        }
+
+        if (isShipmentAlreadyGenerated()) {
+            System.out.println("Shipment already generated for batch " + batchName
+                    + ". Clicking Cancel and moving to next shipment.");
+            clickShipmentCancel();
+            return null;
+        }
+
+        selectSourceDestination(sourceDest);
+        clickCodeList();
+
+        if (!hasAvailableCodes()) {
+            System.out.println("Batch " + batchName
+                    + " has no serial numbers (Total S/N : 0/0). Clicking Cancel and moving to next shipment.");
+            clickShipmentCancel();
+            return null;
+        }
+
+        if (!clickToViewCodes()) {
+            System.out.println("No serialized codes available for batch " + batchName
+                    + ". Clicking Cancel and moving to next shipment.");
+            clickShipmentCancel();
+            return null;
+        }
+
+        selectAllCodes();
+        clickShipmentSave(remark);
+
+        String actualMessage = getNotificationMessage();
+        if (actualMessage != null
+                && (actualMessage.toLowerCase().contains("already")
+                        || actualMessage.toLowerCase().contains("exist")
+                        || actualMessage.toLowerCase().contains("select the code"))) {
+            System.out.println("Notification indicates shipment cannot be completed for batch " + batchName + " ("
+                    + actualMessage + "). Clicking Cancel and moving to next shipment.");
+            closeNotification();
+            try {
+                if (isShipmentModalDisplayed()) {
+                    clickShipmentCancel();
+                }
+            } catch (Exception ignored) {
+            }
+            return null;
+        }
+
+        closeNotification();
+        return actualMessage;
+    }
 }

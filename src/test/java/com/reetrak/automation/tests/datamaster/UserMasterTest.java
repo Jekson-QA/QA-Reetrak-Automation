@@ -1,6 +1,7 @@
 package com.reetrak.automation.tests.datamaster;
 
 import com.reetrak.automation.pages.LoginLogoutPage;
+import com.reetrak.automation.pages.datamaster.HierarchyMasterPage;
 import com.reetrak.automation.pages.datamaster.UserMasterPage;
 
 import com.reetrak.automation.base.BaseTest;
@@ -216,10 +217,27 @@ public class UserMasterTest extends BaseTest {
                 value(UserMasterData, "Expected Message or Title"));
     }
 
-    @Test(priority = 13, description = "Verification of User Activation functionality.")
-    public void verifyActivateUserFunctionality() throws Exception {
+    @Test(priority = 13, description = "Verification that a deactivated user is not displayed in Creator, Reviewer and Approver dropdowns in Hierarchy Master for User Based hierarchy.")
+    public void verifyDeactivatedUserNotDisplayedInHierarchyMasterDropdowns() throws Exception {
         Map<String, String> loginData = pageData(LOGIN_SHEET, "Login-Logout_TC_04");
         Map<String, String> UserMasterData = pageData(USER_MASTER_SHEET, "User-Master_TC_13");
+        LoginLogoutPage loginPage = new LoginLogoutPage(driver);
+        loginPage.open(baseUrl);
+        loginPage.loginAs(value(loginData, "username"), value(loginData, "password"));
+
+        HierarchyMasterPage hierarchyMasterPage = new HierarchyMasterPage(driver);
+        hierarchyMasterPage.openHierarchyMaster();
+        String expectedUser = value(UserMasterData, "First Name") + " "
+                + value(UserMasterData, "Last Name") + "(" + value(UserMasterData, "User Name") + ")";
+        String userVisibility = hierarchyMasterPage.checkUserVisibilityInUserBasedHierarchyDropdowns(
+                "Product", "User Based", expectedUser);
+        Assert.assertEquals(userVisibility, value(UserMasterData, "Expected Message or Title"));
+    }
+
+    @Test(priority = 14, description = "Verification of User Activation functionality.")
+    public void verifyActivateUserFunctionality() throws Exception {
+        Map<String, String> loginData = pageData(LOGIN_SHEET, "Login-Logout_TC_04");
+        Map<String, String> UserMasterData = pageData(USER_MASTER_SHEET, "User-Master_TC_14");
         LoginLogoutPage loginPage = new LoginLogoutPage(driver);
         loginPage.open(baseUrl);
         loginPage.loginAs(value(loginData, "username"), value(loginData, "password"));
@@ -232,35 +250,8 @@ public class UserMasterTest extends BaseTest {
                 value(UserMasterData, "Expected Message or Title"));
     }
 
-    @Test(priority = 14, description = "Verification of Add New QA User functionality.")
+    @Test(priority = 15, description = "Verification of Add New QA User functionality.")
     public void verifyAddQAUserFunctionality() throws Exception {
-        Map<String, String> loginData = pageData(LOGIN_SHEET, "Login-Logout_TC_04");
-        Map<String, String> UserMasterData = pageData(USER_MASTER_SHEET, "User-Master_TC_14");
-        LoginLogoutPage loginPage = new LoginLogoutPage(driver);
-        loginPage.open(baseUrl);
-        loginPage.loginAs(value(loginData, "username"), value(loginData, "password"));
-        UserMasterPage userMasterPage = new UserMasterPage(driver);
-        userMasterPage.openUserMaster();
-        userMasterPage.AddorUpdateUser("Add", value(UserMasterData, "User Name"),
-                value(UserMasterData, "First Name"), value(UserMasterData, "Last Name"),
-                value(UserMasterData, "Role"), value(UserMasterData, "Designation"),
-                value(UserMasterData, "Email"), value(UserMasterData, "Phone"));
-        String Username = userMasterPage.getUserName();
-        String Token = userMasterPage.getToken();
-        userMasterPage.clickOnDownloadButton();
-        String UserStatus = userMasterPage.getUserStatus(value(UserMasterData, "User Name"));
-        Assert.assertTrue(UserStatus.equalsIgnoreCase(value(UserMasterData, "User Status")),
-                "Expected user status to match (case-insensitive). Found: " + UserStatus);
-        loginPage.logoutAs();
-        loginPage.loginAs(Username, Token);
-        loginPage.setPassword(Token, "password", "password");
-        loginPage.loginAs(Username, "password");
-        Assert.assertEquals(loginPage.getDashbaordTitle(), value(UserMasterData, "Expected Message or Title"));
-        loginPage.logoutAs();
-    }
-
-    @Test(priority = 15, description = "Verification of Add New End-User User functionality.")
-    public void verifyAddEndUserUserFunctionality() throws Exception {
         Map<String, String> loginData = pageData(LOGIN_SHEET, "Login-Logout_TC_04");
         Map<String, String> UserMasterData = pageData(USER_MASTER_SHEET, "User-Master_TC_15");
         LoginLogoutPage loginPage = new LoginLogoutPage(driver);
@@ -286,10 +277,37 @@ public class UserMasterTest extends BaseTest {
         loginPage.logoutAs();
     }
 
-    @Test(priority = 16, description = "Verification of REFRESH button functionality.")
-    public void verifyRefreshButtonFunctionality() throws Exception {
+    @Test(priority = 16, description = "Verification of Add New End-User User functionality.")
+    public void verifyAddEndUserUserFunctionality() throws Exception {
         Map<String, String> loginData = pageData(LOGIN_SHEET, "Login-Logout_TC_04");
         Map<String, String> UserMasterData = pageData(USER_MASTER_SHEET, "User-Master_TC_16");
+        LoginLogoutPage loginPage = new LoginLogoutPage(driver);
+        loginPage.open(baseUrl);
+        loginPage.loginAs(value(loginData, "username"), value(loginData, "password"));
+        UserMasterPage userMasterPage = new UserMasterPage(driver);
+        userMasterPage.openUserMaster();
+        userMasterPage.AddorUpdateUser("Add", value(UserMasterData, "User Name"),
+                value(UserMasterData, "First Name"), value(UserMasterData, "Last Name"),
+                value(UserMasterData, "Role"), value(UserMasterData, "Designation"),
+                value(UserMasterData, "Email"), value(UserMasterData, "Phone"));
+        String Username = userMasterPage.getUserName();
+        String Token = userMasterPage.getToken();
+        userMasterPage.clickOnDownloadButton();
+        String UserStatus = userMasterPage.getUserStatus(value(UserMasterData, "User Name"));
+        Assert.assertTrue(UserStatus.equalsIgnoreCase(value(UserMasterData, "User Status")),
+                "Expected user status to match (case-insensitive). Found: " + UserStatus);
+        loginPage.logoutAs();
+        loginPage.loginAs(Username, Token);
+        loginPage.setPassword(Token, "password", "password");
+        loginPage.loginAs(Username, "password");
+        Assert.assertEquals(loginPage.getDashbaordTitle(), value(UserMasterData, "Expected Message or Title"));
+        loginPage.logoutAs();
+    }
+
+    @Test(priority = 17, description = "Verification of REFRESH button functionality.")
+    public void verifyRefreshButtonFunctionality() throws Exception {
+        Map<String, String> loginData = pageData(LOGIN_SHEET, "Login-Logout_TC_04");
+        Map<String, String> UserMasterData = pageData(USER_MASTER_SHEET, "User-Master_TC_17");
         LoginLogoutPage loginPage = new LoginLogoutPage(driver);
         loginPage.open(baseUrl);
         loginPage.loginAs(value(loginData, "username"), value(loginData, "password"));

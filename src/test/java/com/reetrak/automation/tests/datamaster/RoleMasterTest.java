@@ -1,7 +1,9 @@
 package com.reetrak.automation.tests.datamaster;
 
 import com.reetrak.automation.pages.LoginLogoutPage;
+import com.reetrak.automation.pages.datamaster.HierarchyMasterPage;
 import com.reetrak.automation.pages.datamaster.RoleMasterPage;
+import com.reetrak.automation.pages.datamaster.UserMasterPage;
 
 import com.reetrak.automation.base.BaseTest;
 
@@ -139,10 +141,39 @@ public class RoleMasterTest extends BaseTest {
                 "Expected role status to match (case-insensitive). Found: " + roleStatus);
     }
 
-    @Test(priority = 9, description = "Verification of Role Activation functionality.")
-    public void verifyActivateRoleFunctionality() throws Exception {
+    @Test(priority = 9, description = "Verification that a deactivated role is not displayed in the User Master Role dropdown while adding a new user.")
+    public void verifyDeactivatedRoleNotDisplayedInUserMasterDropdown() throws Exception {
         Map<String, String> loginData = pageData(LOGIN_SHEET, "Login-Logout_TC_04");
         Map<String, String> roledata = pageData(ROLE_SHEET, "Role-Master_TC_09");
+        LoginLogoutPage loginPage = new LoginLogoutPage(driver);
+        loginPage.open(baseUrl);
+        loginPage.loginAs(value(loginData, "username"), value(loginData, "password"));
+
+        UserMasterPage userMasterPage = new UserMasterPage(driver);
+        userMasterPage.openUserMaster();
+        String roleVisibility = userMasterPage.checkRoleVisibilityInAddUserDropdown(value(roledata, "Role Name"));
+        Assert.assertEquals(roleVisibility, value(roledata, "Expected Message or Title"));
+    }
+
+    @Test(priority = 10, description = "Verification that a deactivated role is not displayed in Creator, Reviewer and Approver dropdowns in Hierarchy Master for Role Based hierarchy.")
+    public void verifyDeactivatedRoleNotDisplayedInHierarchyMasterDropdowns() throws Exception {
+        Map<String, String> loginData = pageData(LOGIN_SHEET, "Login-Logout_TC_04");
+        Map<String, String> roledata = pageData(ROLE_SHEET, "Role-Master_TC_10");
+        LoginLogoutPage loginPage = new LoginLogoutPage(driver);
+        loginPage.open(baseUrl);
+        loginPage.loginAs(value(loginData, "username"), value(loginData, "password"));
+
+        HierarchyMasterPage hierarchyMasterPage = new HierarchyMasterPage(driver);
+        hierarchyMasterPage.openHierarchyMaster();
+        String roleVisibility = hierarchyMasterPage.checkRoleVisibilityInRoleBasedHierarchyDropdowns(
+                "Product", "Role Based", value(roledata, "Role Name"));
+        Assert.assertEquals(roleVisibility, value(roledata, "Expected Message or Title"));
+    }
+
+    @Test(priority = 11, description = "Verification of Role Activation functionality.")
+    public void verifyActivateRoleFunctionality() throws Exception {
+        Map<String, String> loginData = pageData(LOGIN_SHEET, "Login-Logout_TC_04");
+        Map<String, String> roledata = pageData(ROLE_SHEET, "Role-Master_TC_11");
         LoginLogoutPage loginPage = new LoginLogoutPage(driver);
         loginPage.open(baseUrl);
         loginPage.loginAs(value(loginData, "username"), value(loginData, "password"));
@@ -158,10 +189,10 @@ public class RoleMasterTest extends BaseTest {
                 "Expected role status to match (case-insensitive). Found: " + roleStatus);
     }
 
-    @Test(priority = 10, description = "Verification of Add a new 'QA Admin' role functionality by 'Assigned All' button.")
+    @Test(priority = 12, description = "Verification of Add a new 'QA Admin' role functionality by 'Assigned All' button.")
     public void verifyAddRoleUsingAssignAllOption1() throws Exception {
         Map<String, String> loginData = pageData(LOGIN_SHEET, "Login-Logout_TC_04");
-        Map<String, String> roledata = pageData(ROLE_SHEET, "Role-Master_TC_10");
+        Map<String, String> roledata = pageData(ROLE_SHEET, "Role-Master_TC_12");
         LoginLogoutPage loginPage = new LoginLogoutPage(driver);
         loginPage.open(baseUrl);
         loginPage.loginAs(value(loginData, "username"), value(loginData, "password"));
@@ -175,10 +206,10 @@ public class RoleMasterTest extends BaseTest {
                 "Expected role status to match (case-insensitive). Found: " + RoleStatus);
     }
 
-    @Test(priority = 11, description = "Verification of REFRESH button functionality.")
+    @Test(priority = 13, description = "Verification of REFRESH button functionality.")
     public void verifyRefreshButtonFunctionality() throws Exception {
         Map<String, String> loginData = pageData(LOGIN_SHEET, "Login-Logout_TC_04");
-        Map<String, String> roledata = pageData(ROLE_SHEET, "Role-Master_TC_11");
+        Map<String, String> roledata = pageData(ROLE_SHEET, "Role-Master_TC_13");
         LoginLogoutPage loginPage = new LoginLogoutPage(driver);
         loginPage.open(baseUrl);
         loginPage.loginAs(value(loginData, "username"), value(loginData, "password"));

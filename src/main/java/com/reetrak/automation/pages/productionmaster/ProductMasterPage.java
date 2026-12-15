@@ -463,6 +463,17 @@ public class ProductMasterPage extends BasePage {
         waitUtils.waitForVisibility(productName);
     }
 
+    /**
+     * Opens the Add Product form and checks whether the specified Serial Manager
+     * appears in the Serial Manager dropdown.
+     */
+    public String checkSerialManagerVisibilityInAddProductDropdown(String serialManagerName) {
+        clickAddProduct();
+        waitForLoaderToDisappear();
+        boolean isDisplayed = isOptionPresentInDropDown(serialManagerDropdown, serialManagerName, true, false);
+        return isDisplayed ? "Serial Manager Displayed" : "Serial Manager Not Displayed";
+    }
+
     public String getAddProductInfoTitle() {
         waitUtils.waitForVisibility(addProductSectionTitle);
         return getText(addProductSectionTitle);
@@ -1623,5 +1634,30 @@ public class ProductMasterPage extends BasePage {
 
         // Step 7: Enter remarks and click OK on remarks dialog to complete approval
         inboxPage.submitRemarks("Test : Product " + productName + " approved successfully");
+    }
+
+    /**
+     * Resolves the expected notification message from Excel test data, prioritizing
+     * Inbox approval message when Approve is Yes.
+     */
+    public String expectedMessage(Map<String, String> data) {
+        if (data == null) {
+            return "";
+        }
+        String approveVal = data.get("approve");
+        if (approveVal == null) {
+            approveVal = data.get("Approve");
+        }
+        if (approveVal == null) {
+            approveVal = data.get("APPROVE");
+        }
+        if ("Yes".equalsIgnoreCase(approveVal == null ? "" : approveVal.trim())) {
+            String inboxMsg = data.get("Expected Message From Inbox");
+            if (inboxMsg != null && !inboxMsg.isBlank()) {
+                return inboxMsg.trim();
+            }
+        }
+        String expected = data.get("Expected Message or Title");
+        return expected == null ? "" : expected.trim();
     }
 }

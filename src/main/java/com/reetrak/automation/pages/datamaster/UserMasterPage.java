@@ -160,6 +160,20 @@ public class UserMasterPage extends BasePage {
         return getText(addEditUserPageTitle);
     }
 
+    /**
+     * Opens the Add New User form and checks whether the given role appears in the Role dropdown.
+     *
+     * @param expectedRole role name to search for (case-insensitive)
+     * @return "Role Displayed" if found, or "Role Not Displayed" if absent
+     */
+    public String checkRoleVisibilityInAddUserDropdown(String expectedRole) {
+        addUser();
+        waitUtils.waitForVisibility(userName);
+        return isOptionPresentInDropDown(roleDropDown, expectedRole, true, false)
+                ? "Role Displayed"
+                : "Role Not Displayed";
+    }
+
     public String getAddButtonStatus() {
         waitUtils.waitForVisibility(addButton);
         boolean status = addButton.isEnabled();
