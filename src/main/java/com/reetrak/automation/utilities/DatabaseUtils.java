@@ -598,8 +598,15 @@ public final class DatabaseUtils {
         if (normalized.contains("fourth") || normalized.contains("level 4") || normalized.contains("4th")) {
             return 4;
         }
+        if (normalized.contains("fifth") || normalized.contains("level 5") || normalized.contains("5th")) {
+            return 5;
+        }
         if (normalized.contains("pallet") || normalized.contains("level 6") || normalized.contains("6th")) {
             return 6;
+        }
+        Integer dbLevelId = findLevelIdByName(levelInput.trim());
+        if (dbLevelId != null) {
+            return dbLevelId;
         }
         throw new IllegalArgumentException("Unsupported Batch Level value: " + levelInput);
     }
@@ -631,22 +638,225 @@ public final class DatabaseUtils {
     }
 
     private static int getBatchLevelSsccFlag(int batchId, int levelNumber) {
-        String sql = "SELECT SSCC FROM batchlevel WHERE batchId = ? AND level = ?";
+        return getBatchLevelIntColumn(batchId, levelNumber, "SSCC");
+    }
+
+    private static int getBatchLevelInterval(int batchId, int levelNumber) {
+        return getBatchLevelIntColumn(batchId, levelNumber, "inter_val");
+    }
+
+    private static int getBatchLevelIntColumn(int batchId, int levelNumber, String columnName) {
+        String sql = "SELECT " + columnName + " FROM batchlevel WHERE batchId = ? AND level = ?";
         try (Connection conn = openConnection();
                 PreparedStatement statement = conn.prepareStatement(sql)) {
             statement.setInt(1, batchId);
             statement.setInt(2, levelNumber);
             try (ResultSet rs = statement.executeQuery()) {
                 if (rs.next()) {
-                    return rs.getInt("SSCC");
+                    return rs.getInt(columnName);
                 }
             }
             throw new IllegalStateException("No batchlevel row found for batchId=" + batchId
                     + " and level=" + levelNumber);
         } catch (SQLException e) {
-            throw new IllegalStateException("Unable to read SSCC flag from batchlevel for batchId="
+            throw new IllegalStateException("Unable to read " + columnName + " from batchlevel for batchId="
                     + batchId + " and level=" + levelNumber, e);
         }
+    }
+
+    /**
+     * Finds a parent code for the given batch whose {@code qty} column already equals or exceeds
+     * pack-size ({@code inter_val}), used to verify Re-Aggregation pack-size validation.
+     */
+    public static String getFullParentCodeForBatch(String batchName, String childLevelInput, String parentLevelInput) {
+        String validationError = validateSerializationWithAggregationBatch(batchName);
+        if (validationError != null) {
+            System.out.println(validationError);
+            throw new IllegalStateException(validationError);
+        }
+
+        int batchId = getBatchId(batchName);
+        int childLevel = resolveNumericBatchLevel(childLevelInput);
+        int parentLevel = resolveNumericBatchLevel(parentLevelInput);
+        int parentSscc = getBatchLevelSsccFlag(batchId, parentLevel);
+        int interval = resolvePackSizeInterval(batchId, childLevel, parentLevel);
+
+        String parentTable = resolveBatchLevelTable(parentLevel, parentSscc);
+        String dbType = ConfigReader.get("database.type", "mysql").toLowerCase();
+        boolean isMssql = "mssql".equals(dbType) || "sqlserver".equals(dbType);
+        boolean parentIsSscc = "ssccdetail".equalsIgnoreCase(parentTable);
+
+        String sql = (isMssql ? "SELECT TOP 1 code FROM " : "SELECT code FROM ")
+                + parentTable
+                + " WHERE batchid = ? AND status = 1 AND isSpecimen = 0 AND qty >= ?"
+                + (parentIsSscc ? " AND level = ?" : "")
+                + " ORDER BY id ASC"
+                + (isMssql ? "" : " LIMIT 1");
+
+        try (Connection conn = openConnection();
+                PreparedStatement statement = conn.prepareStatement(sql)) {
+            int idx = 1;
+            statement.setInt(idx++, batchId);
+            statement.setInt(idx++, interval);
+            if (parentIsSscc) {
+                statement.setInt(idx, parentLevel);
+            }
+
+            try (ResultSet rs = statement.executeQuery()) {
+                if (rs.next()) {
+                    String code = rs.getString("code");
+                    System.out.println("Resolved full parent code from " + parentTable
+                            + " (batch=" + batchName + ", batchId=" + batchId
+                            + ", parentLevel=" + parentLevel + ", qty >= " + interval + "): " + code);
+                    return code;
+                }
+            }
+            throw new IllegalStateException("No full parent code (qty >= " + interval + ") found in '"
+                    + parentTable + "' for batchName=" + batchName + " (batchId=" + batchId + ")");
+        } catch (SQLException e) {
+            throw new IllegalStateException("Unable to fetch full parent code for batchName=" + batchName, e);
+        }
+    }
+
+    /**
+     * Reads the {@code qty} column (Available Child count) for the specified parent code.
+     */
+    public static int getParentAvailableChildQty(String batchName, String parentLevelInput, String parentCode) {
+        int batchId = getBatchId(batchName);
+        int parentLevel = resolveNumericBatchLevel(parentLevelInput);
+        int parentSscc = getBatchLevelSsccFlag(batchId, parentLevel);
+        String parentTable = resolveBatchLevelTable(parentLevel, parentSscc);
+        boolean parentIsSscc = "ssccdetail".equalsIgnoreCase(parentTable);
+
+        String sql = "SELECT qty FROM " + parentTable
+                + " WHERE batchid = ? AND code = ?"
+                + (parentIsSscc ? " AND level = ?" : "");
+
+        try (Connection conn = openConnection();
+                PreparedStatement statement = conn.prepareStatement(sql)) {
+            statement.setInt(1, batchId);
+            statement.setString(2, parentCode.trim());
+            if (parentIsSscc) {
+                statement.setInt(3, parentLevel);
+            }
+            try (ResultSet rs = statement.executeQuery()) {
+                if (rs.next()) {
+                    return rs.getInt("qty");
+                }
+            }
+            throw new IllegalStateException("Parent code '" + parentCode + "' not found in '"
+                    + parentTable + "' for batchName=" + batchName);
+        } catch (SQLException e) {
+            throw new IllegalStateException("Unable to read qty for parent code '" + parentCode + "'", e);
+        }
+    }
+
+    /**
+     * Resolves the highest active level name from {@code batchlevel} + {@code leveldetail}
+     * for De-Aggregation (e.g., Pallet for 1-2-3-6 or 1-2-3-4-5-6, Fifth for 2-3-4-5).
+     */
+    public static String getDefaultDeaggregationLevelName(String batchName) {
+        java.util.List<BatchLevelInfo> levels = getOrderedActiveBatchLevels(batchName);
+        if (levels.size() < 2) {
+            throw new IllegalStateException("At least 2 active batch levels are required for Repacking on batch: "
+                    + batchName);
+        }
+        BatchLevelInfo topLevel = levels.get(levels.size() - 1);
+        System.out.println("Resolved dynamic De-Aggregation level for batch '" + batchName + "': "
+                + topLevel.name() + " (level=" + topLevel.level() + ")");
+        return topLevel.name();
+    }
+
+    /**
+     * Resolves the immediate child level name (second-highest active level) from
+     * {@code batchlevel} + {@code leveldetail} for Re-Aggregation.
+     */
+    public static String getDefaultReaggregationChildLevelName(String batchName) {
+        java.util.List<BatchLevelInfo> levels = getOrderedActiveBatchLevels(batchName);
+        if (levels.size() < 2) {
+            throw new IllegalStateException("At least 2 active batch levels are required for Re-Aggregation on batch: "
+                    + batchName);
+        }
+        BatchLevelInfo childLevel = levels.get(levels.size() - 2);
+        System.out.println("Resolved dynamic Re-Aggregation child level for batch '" + batchName + "': "
+                + childLevel.name() + " (level=" + childLevel.level() + ")");
+        return childLevel.name();
+    }
+
+    /**
+     * Resolves the top-most parent level name (highest active level) from
+     * {@code batchlevel} + {@code leveldetail} for Re-Aggregation.
+     */
+    public static String getDefaultReaggregationParentLevelName(String batchName) {
+        return getDefaultDeaggregationLevelName(batchName);
+    }
+
+    private static java.util.List<BatchLevelInfo> getOrderedActiveBatchLevels(String batchName) {
+        int batchId = getBatchId(batchName);
+        String sql = "SELECT bl.level, ld.name "
+                + "FROM batchlevel bl "
+                + "INNER JOIN leveldetail ld ON ld.id = bl.level "
+                + "WHERE bl.batchId = ? AND ld.isActive = 1 "
+                + "ORDER BY bl.level ASC";
+        java.util.List<BatchLevelInfo> levels = new java.util.ArrayList<>();
+        try (Connection conn = openConnection();
+                PreparedStatement statement = conn.prepareStatement(sql)) {
+            statement.setInt(1, batchId);
+            try (ResultSet rs = statement.executeQuery()) {
+                while (rs.next()) {
+                    levels.add(new BatchLevelInfo(rs.getInt("level"), rs.getString("name").trim()));
+                }
+            }
+        } catch (SQLException e) {
+            throw new IllegalStateException("Unable to fetch ordered levels from batchlevel/leveldetail for batch="
+                    + batchName + " (batchId=" + batchId + ")", e);
+        }
+        if (levels.isEmpty()) {
+            throw new IllegalStateException("No active batchlevel rows found for batch="
+                    + batchName + " (batchId=" + batchId + ")");
+        }
+        return levels;
+    }
+
+    private static Integer findLevelIdByName(String levelName) {
+        String sql = "SELECT id FROM leveldetail WHERE LOWER(name) = LOWER(?) AND isActive = 1";
+        try (Connection conn = openConnection();
+                PreparedStatement statement = conn.prepareStatement(sql)) {
+            statement.setString(1, levelName);
+            try (ResultSet rs = statement.executeQuery()) {
+                if (rs.next()) {
+                    return rs.getInt("id");
+                }
+            }
+        } catch (SQLException ignored) {
+            // Fall through to caller error handling
+        }
+        return null;
+    }
+
+    private record BatchLevelInfo(int level, String name) {
+    }
+
+    /**
+     * Builds the expected Re-Aggregation pack-size validation message using DB qty,
+     * selected child count, and batchlevel inter_val.
+     */
+    public static String buildPackSizeValidationMessage(String batchName, String childLevelInput,
+            String parentLevelInput, String parentCode, int requestedChildCount) {
+        int batchId = getBatchId(batchName);
+        int childLevel = resolveNumericBatchLevel(childLevelInput);
+        int parentLevel = resolveNumericBatchLevel(parentLevelInput);
+        int availableChild = getParentAvailableChildQty(batchName, parentLevelInput, parentCode);
+        int packSize = resolvePackSizeInterval(batchId, childLevel, parentLevel);
+        return "Available Child : " + availableChild + ",\n"
+                + "Request to assign child : " + requestedChildCount + ",\n"
+                + "Pack size(Interval) : " + packSize + ",\n"
+                + "Select child codes according request to assign child.";
+    }
+
+    private static int resolvePackSizeInterval(int batchId, int childLevel, int parentLevel) {
+        int interval = getBatchLevelInterval(batchId, parentLevel);
+        return (interval > 0) ? interval : getBatchLevelInterval(batchId, childLevel);
     }
 
     private static String resolveBatchLevelTable(int levelNumber, int isSscc) {
@@ -655,6 +865,7 @@ public final class DatabaseUtils {
             case 2 -> "secondary";
             case 3 -> (isSscc == 1) ? "ssccdetail" : "tertiary";
             case 4 -> (isSscc == 1) ? "ssccdetail" : "fourthcode";
+            case 5 -> (isSscc == 1) ? "ssccdetail" : "fifthcode";
             case 6 -> "palletdetail";
             default -> throw new IllegalArgumentException("Unsupported numeric batch level: " + levelNumber);
         };

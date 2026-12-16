@@ -19,6 +19,9 @@ public class RepackingPage extends BasePage {
     private static final By FIRST_CHILD_CODE_CHECKBOX = By.xpath(
             "(//*[normalize-space()='Click to view code(s)']/following::mat-checkbox[not(contains(.,'Select/Select All'))])[1]");
 
+    private static String lastDeaggregationBatchName;
+    private static String lastDeaggregationParentCode;
+
     @FindBy(xpath = "//*[@id='title-RTK_WAREHOUSE_MASTER']/p | //span[normalize-space()='Warehouse Master']")
     private WebElement warehouseMasterMenu;
 
@@ -52,10 +55,10 @@ public class RepackingPage extends BasePage {
     @FindBy(xpath = "//button[@id='codeList']")
     private WebElement confirmButton;
 
-    @FindBy(xpath = "//mat-select[contains(@placeholder,'Parent Type') or @formcontrolname='parentType' or @formcontrolname='selectParentType' or .//span[contains(text(), 'Select Parent Type')]] | //span[contains(text(), 'Select Parent Type')]/ancestor::mat-select")
+    @FindBy(xpath = "//mat-select[@id='parentCodeType']")
     private WebElement selectParentTypeSelect;
 
-    @FindBy(xpath = "//input[@id='parentCode' or @formcontrolname='parentCode' or contains(@placeholder,'Parent Code')] | //mat-form-field[.//mat-label[contains(text(), 'Parent Code')]]//input")
+    @FindBy(xpath = "//input[@id='oldParentCode']")
     private WebElement parentCodeInput;
 
     @FindBy(xpath = "//button[normalize-space()='SAVE' or normalize-space()='Save' or contains(., 'SAVE') or contains(., 'Save')]")
@@ -120,7 +123,8 @@ public class RepackingPage extends BasePage {
             WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(10));
             try {
                 WebElement searchInput = wait.until(ExpectedConditions.visibilityOfElementLocated(
-                        By.xpath("//div[contains(@class,'cdk-overlay-pane')]//input[@aria-label='dropdown search' or @placeholder='Find Batch...' or contains(@placeholder,'Batch')] | //input[@placeholder='Find Batch...'] | (//div[contains(@class,'cdk-overlay-pane')]//input)[last()]")));
+                        By.xpath(
+                                "//div[contains(@class,'cdk-overlay-pane')]//input[@aria-label='dropdown search' or @placeholder='Find Batch...' or contains(@placeholder,'Batch')] | //input[@placeholder='Find Batch...'] | (//div[contains(@class,'cdk-overlay-pane')]//input)[last()]")));
                 click(searchInput);
                 searchInput.sendKeys(Keys.chord(Keys.CONTROL, "a"), Keys.DELETE);
                 searchInput.sendKeys(batchNumber);
@@ -187,28 +191,45 @@ public class RepackingPage extends BasePage {
 
             try {
                 WebElement confirmOkBtn = wait.until(ExpectedConditions.elementToBeClickable(
-                        By.xpath("//*[@id='ok'] | //button[@id='ok'] | //button[contains(normalize-space(),'OK') and not(@id='submitRemark')]")));
+                        By.xpath(
+                                "//mat-dialog-container[.//*[contains(translate(normalize-space(),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'verify code detail')]]//button[normalize-space()='OK' or normalize-space()='Ok' or @id='ok']"
+                                        + " | //*[@id='ok'] | //button[@id='ok']"
+                                        + " | //button[contains(normalize-space(),'OK') and not(@id='submitRemark')]")));
                 click(confirmOkBtn);
                 waitForSeconds(1);
             } catch (Exception e) {
-                System.out.println("No first confirmation OK button found/needed, proceeding: " + e.getMessage());
+                System.out.println("No confirmation OK button found/needed, proceeding: " + e.getMessage());
             }
 
-            WebElement remarksField = wait.until(ExpectedConditions.visibilityOfElementLocated(
-                    By.xpath("//textarea[@id='remarks' or @formcontrolname='remarks' or contains(@placeholder,'Remark')] | "
-                            + "//input[@id='remarks' or @formcontrolname='remarks' or contains(@placeholder,'Remark')] | "
-                            + "//mat-dialog-container//textarea | //mat-dialog-container//input | "
-                            + "//textarea | //input[contains(@placeholder,'Remark')]")));
-            remarksField.clear();
-            remarksField.sendKeys(remarks);
-            waitForSeconds(1);
+            By remarksLocator = By.xpath(
+                    "//textarea[@id='remarks' or @formcontrolname='remarks' or contains(@placeholder,'Remark')]"
+                            + " | //input[@id='remarks' or @formcontrolname='remarks' or contains(@placeholder,'Remark')]"
+                            + " | //mat-dialog-container//textarea"
+                            + " | //textarea | //input[contains(@placeholder,'Remark')]");
+            By notificationLocator = By.xpath("//span[@data-notify='message']");
 
-            WebElement okBtn = wait.until(ExpectedConditions.elementToBeClickable(
-                    By.xpath("//button[@id='submitRemark'] | "
-                            + "//mat-dialog-container//button[contains(normalize-space(),'OK') or contains(normalize-space(),'Ok')] | "
-                            + "//button[normalize-space()='OK' or normalize-space()='Ok' or contains(.,'OK') or contains(.,'Ok')]")));
-            click(okBtn);
-            waitForSeconds(1);
+            try {
+                new WebDriverWait(driver, Duration.ofSeconds(5)).until(ExpectedConditions.or(
+                        ExpectedConditions.visibilityOfElementLocated(remarksLocator),
+                        ExpectedConditions.visibilityOfElementLocated(notificationLocator)));
+            } catch (Exception ignored) {
+                // Proceed to inspect remarks visibility directly
+            }
+
+            java.util.List<WebElement> remarksFields = driver.findElements(remarksLocator);
+            if (!remarksFields.isEmpty() && remarksFields.get(0).isDisplayed()) {
+                WebElement remarksField = remarksFields.get(0);
+                remarksField.clear();
+                remarksField.sendKeys(remarks);
+                waitForSeconds(1);
+
+                WebElement okBtn = wait.until(ExpectedConditions.elementToBeClickable(
+                        By.xpath("//button[@id='submitRemark'] | "
+                                + "//mat-dialog-container//button[contains(normalize-space(),'OK') or contains(normalize-space(),'Ok')] | "
+                                + "//button[normalize-space()='OK' or normalize-space()='Ok' or contains(.,'OK') or contains(.,'Ok')]")));
+                click(okBtn);
+                waitForSeconds(1);
+            }
         } catch (Exception e) {
             System.out.println("Could not handle save confirmation / remark: " + e.getMessage());
         }
@@ -220,7 +241,8 @@ public class RepackingPage extends BasePage {
         }
         WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(10));
         WebElement link = wait.until(ExpectedConditions.elementToBeClickable(
-                By.xpath("//span[normalize-space()='Click to view code(s)'] | //a[contains(text(),'Click to view code')] | //*[normalize-space()='Click to view code(s)']")));
+                By.xpath(
+                        "//span[normalize-space()='Click to view code(s)'] | //a[contains(text(),'Click to view code')] | //*[normalize-space()='Click to view code(s)']")));
         scrollToElement(link);
         click(link);
         waitForSeconds(1);
@@ -232,7 +254,8 @@ public class RepackingPage extends BasePage {
      */
     public void selectFirstChildCode() {
         WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(15));
-        WebElement checkboxElement = wait.until(ExpectedConditions.visibilityOfElementLocated(FIRST_CHILD_CODE_CHECKBOX));
+        WebElement checkboxElement = wait
+                .until(ExpectedConditions.visibilityOfElementLocated(FIRST_CHILD_CODE_CHECKBOX));
         scrollToElement(checkboxElement);
         wait.until(ExpectedConditions.elementToBeClickable(checkboxElement));
 
@@ -248,10 +271,13 @@ public class RepackingPage extends BasePage {
 
     /**
      * Executes the complete De-Aggregation workflow: selects line, batch, level,
-     * enters the parent code, confirms, scrolls to SAVE, selects a single child code, and saves.
+     * enters the parent code, confirms, scrolls to SAVE, selects a single child
+     * code, and saves.
      */
     public void performDeaggregation(String line, String batchName, String level, String parentCode, String remarks)
             throws InterruptedException {
+        lastDeaggregationBatchName = batchName;
+        lastDeaggregationParentCode = parentCode;
         selectBatchContext(line, batchName, level);
         enterScanCode(parentCode);
         confirmScrollAndSelectFirstChildCode();
@@ -260,15 +286,20 @@ public class RepackingPage extends BasePage {
     }
 
     /**
-     * Executes the complete Re-Aggregation workflow: selects line, batch, child level,
-     * confirms, scrolls to SAVE, selects a single child code, sets parent type and code, and saves.
+     * Executes the complete Re-Aggregation workflow: selects line, batch, child
+     * level,
+     * confirms, scrolls to SAVE, selects a single child code, chooses parent type
+     * (entering parent code only for Existing Parent Code), saves, and confirms
+     * Verify Code Details.
      */
     public void performReaggregation(String line, String batchName, String level, String parentType,
             String parentCode, String remarks) throws InterruptedException {
         selectBatchContext(line, batchName, level);
         confirmScrollAndSelectFirstChildCode();
         selectParentType(parentType);
-        enterParentCode(parentCode);
+        if (parentType != null && parentType.trim().equalsIgnoreCase("Existing Parent Code")) {
+            enterParentCode(parentCode);
+        }
         clickSave();
         handleSaveConfirmation(remarks);
     }
@@ -282,7 +313,16 @@ public class RepackingPage extends BasePage {
 
     private void confirmScrollAndSelectFirstChildCode() {
         clickConfirm();
-        if (driver.findElements(By.xpath("//*[normalize-space()='Code List']")).isEmpty()) {
+        By codeListHeader = By.xpath("//*[normalize-space()='Code List']");
+        By popupDialog = By.xpath("//mat-dialog-container | //*[@id='ok']");
+        try {
+            new WebDriverWait(driver, Duration.ofSeconds(10)).until(ExpectedConditions.or(
+                    ExpectedConditions.visibilityOfElementLocated(codeListHeader),
+                    ExpectedConditions.visibilityOfElementLocated(popupDialog)));
+        } catch (Exception ignored) {
+            // Fall through to Code List check
+        }
+        if (driver.findElements(codeListHeader).isEmpty()) {
             clickDialogOk();
         }
         scrollToElement(saveButton);
@@ -315,7 +355,8 @@ public class RepackingPage extends BasePage {
         try {
             WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(5));
             WebElement lastBtn = wait.until(ExpectedConditions.elementToBeClickable(
-                    By.xpath("//button[normalize-space()='OK' or normalize-space()='Ok'] | //mat-dialog-container//button[normalize-space()='OK' or normalize-space()='Ok'] | //div[contains(@class,'dialog')]//button[normalize-space()='OK' or normalize-space()='Ok']")));
+                    By.xpath(
+                            "//button[normalize-space()='OK' or normalize-space()='Ok'] | //mat-dialog-container//button[normalize-space()='OK' or normalize-space()='Ok'] | //div[contains(@class,'dialog')]//button[normalize-space()='OK' or normalize-space()='Ok']")));
             click(lastBtn);
             waitForSeconds(1);
         } catch (Exception e) {
@@ -342,8 +383,10 @@ public class RepackingPage extends BasePage {
     }
 
     /**
-     * Validates that the batch's associated product is Serialization with Aggregation
-     * (packagingtype = 1). Returns null when valid, or prints and returns the validation error.
+     * Validates that the batch's associated product is Serialization with
+     * Aggregation
+     * (packagingtype = 1). Returns null when valid, or prints and returns the
+     * validation error.
      */
     public String validateBatchForRepacking(String batchName) {
         String validationError = DatabaseUtils.validateSerializationWithAggregationBatch(batchName);
@@ -354,14 +397,88 @@ public class RepackingPage extends BasePage {
     }
 
     /**
-     * Fetches the Repacking parent code from the database for the given batch and level.
+     * Resolves the De-Aggregation level name dynamically from batchlevel + leveldetail
+     * when Excel leaves Batch Level blank.
      */
-    public String getRepackingParentCode(String batchName, String level) {
-        return DatabaseUtils.getRepackingParentCode(batchName, level);
+    public String resolveDeaggregationLevel(String batchName, String excelLevel) {
+        if (excelLevel != null && !excelLevel.isBlank()) {
+            return excelLevel.trim();
+        }
+        return DatabaseUtils.getDefaultDeaggregationLevelName(batchName);
     }
 
     /**
-     * Reads the notification toast message and closes any final confirmation dialog.
+     * Resolves the Re-Aggregation child level name dynamically from batchlevel + leveldetail
+     * when Excel leaves Batch Level blank.
+     */
+    public String resolveReaggregationChildLevel(String batchName, String excelLevel) {
+        if (excelLevel != null && !excelLevel.isBlank()) {
+            return excelLevel.trim();
+        }
+        return DatabaseUtils.getDefaultReaggregationChildLevelName(batchName);
+    }
+
+    /**
+     * Resolves the Re-Aggregation parent level name dynamically from batchlevel + leveldetail
+     * when Excel leaves Parent Level blank.
+     */
+    public String resolveReaggregationParentLevel(String batchName, String excelParentLevel) {
+        if (excelParentLevel != null && !excelParentLevel.isBlank()) {
+            return excelParentLevel.trim();
+        }
+        return DatabaseUtils.getDefaultReaggregationParentLevelName(batchName);
+    }
+
+    /**
+     * Fetches the Repacking parent code from the database for the given batch and
+     * level.
+     */
+    public String getRepackingParentCode(String batchName, String level) {
+        String parentCode = DatabaseUtils.getRepackingParentCode(batchName, level);
+        lastDeaggregationBatchName = batchName;
+        lastDeaggregationParentCode = parentCode;
+        return parentCode;
+    }
+
+    /**
+     * Resolves the parent code for Re-Aggregation when Parent Type is "Existing
+     * Parent Code",
+     * reusing the parent code fetched during De-Aggregation for the same batch (or
+     * querying DB
+     * if run standalone). Returns null when Parent Type is "New Parent Code".
+     */
+    public String getReaggregationParentCode(String batchName, String parentLevel, String parentType) {
+        if (parentType == null || !parentType.trim().equalsIgnoreCase("Existing Parent Code")) {
+            return null;
+        }
+        if (batchName != null && batchName.equalsIgnoreCase(lastDeaggregationBatchName)
+                && lastDeaggregationParentCode != null && !lastDeaggregationParentCode.isBlank()) {
+            return lastDeaggregationParentCode;
+        }
+        return DatabaseUtils.getRepackingParentCode(batchName, parentLevel);
+    }
+
+    /**
+     * Fetches a full parent code (already containing >= inter_val children) for pack-size
+     * negative validation in Re-Aggregation.
+     */
+    public String getFullParentCodeForReaggregation(String batchName, String childLevel, String parentLevel) {
+        return DatabaseUtils.getFullParentCodeForBatch(batchName, childLevel, parentLevel);
+    }
+
+    /**
+     * Builds the expected pack-size validation message from DB parent qty, selected
+     * child count, and batchlevel inter_val.
+     */
+    public String getExpectedPackSizeValidationMessage(String batchName, String childLevel, String parentLevel,
+            String parentCode, int requestedChildCount) {
+        return DatabaseUtils.buildPackSizeValidationMessage(
+                batchName, childLevel, parentLevel, parentCode, requestedChildCount);
+    }
+
+    /**
+     * Reads the notification toast message and closes any final confirmation
+     * dialog.
      */
     public String getNotificationAndCloseSuccessDialog() {
         String actualMsg = getNotificationMessage();
@@ -370,7 +487,8 @@ public class RepackingPage extends BasePage {
     }
 
     /**
-     * Checks whether the notification message matches the expected text or standard success keywords.
+     * Checks whether the notification message matches the expected text or standard
+     * success keywords.
      */
     public boolean isRepackingSuccessMessage(String actualMsg, String expectedMsg) {
         if (actualMsg == null) {
@@ -384,5 +502,17 @@ public class RepackingPage extends BasePage {
                 || msgLower.contains("completed")
                 || msgLower.contains("done");
     }
-}
 
+    /**
+     * Verifies that Re-Aggregation returned the exact pack-size validation message
+     * (normalizing line breaks and extra whitespace).
+     */
+    public boolean isRepackingPackSizeValidationMessage(String actualMsg, String expectedMsg) {
+        if (actualMsg == null || actualMsg.isBlank() || expectedMsg == null || expectedMsg.isBlank()) {
+            return false;
+        }
+        String normalizedActual = actualMsg.replaceAll("\\s+", " ").trim();
+        String normalizedExpected = expectedMsg.replaceAll("\\s+", " ").trim();
+        return normalizedActual.equalsIgnoreCase(normalizedExpected);
+    }
+}
