@@ -2,7 +2,6 @@ package com.reetrak.automation.pages.productionmaster;
 
 import com.reetrak.automation.pages.BasePage;
 import com.reetrak.automation.pages.catalogue.InboxPage;
-import com.reetrak.automation.utilities.ConfigReader;
 import com.reetrak.automation.utilities.DatabaseUtils;
 
 import java.time.Duration;
@@ -23,10 +22,8 @@ import org.openqa.selenium.support.ui.WebDriverWait;
 
 public class BatchRequestPage extends BasePage {
 
-    private static final String FILTER_INPUT_XPATH =
-            "//*[@id='quickFilterInput' or @placeholder='Type Text To Filter' or @aria-label='Type Text To Filter']";
-    private static final String DIALOG_FILTER_INPUT_XPATH =
-            ".//*[@id='quickFilterInput' or @placeholder='Type Text To Filter' or @aria-label='Type Text To Filter']";
+    private static final String FILTER_INPUT_XPATH = "//*[@id='quickFilterInput' or @placeholder='Type Text To Filter' or @aria-label='Type Text To Filter']";
+    private static final String DIALOG_FILTER_INPUT_XPATH = ".//*[@id='quickFilterInput' or @placeholder='Type Text To Filter' or @aria-label='Type Text To Filter']";
 
     private String selectedPONumber;
 
@@ -81,7 +78,7 @@ public class BatchRequestPage extends BasePage {
 
     public void loadBatchAndSave(String poNumber, String hierarchyName, String remarks, Map<String, String> excelData)
             throws Exception {
-        boolean isHierarchyEnabled = Boolean.parseBoolean(ConfigReader.getRequired("hierarchy.master.enabled"));
+        boolean isHierarchyEnabled = DatabaseUtils.isHierarchyEnabled();
         if (isHierarchyEnabled) {
             if (hierarchyName == null || hierarchyName.trim().isEmpty()) {
                 throw new RuntimeException(
@@ -148,12 +145,17 @@ public class BatchRequestPage extends BasePage {
         confirmReopenBatch(remarks != null && !remarks.isBlank() ? remarks : "Reopen batch");
     }
 
-    /** Temporarily closes a running batch in the database before testing UI reopen. */
+    /**
+     * Temporarily closes a running batch in the database before testing UI reopen.
+     */
     public void prepareTemporaryClosedBatch(String batchName) {
         DatabaseUtils.temporaryCloseBatchByName(batchName);
     }
 
-    /** Executes a running batch via the backend procedure and returns the new finalStatus, or null if skipped. */
+    /**
+     * Executes a running batch via the backend procedure and returns the new
+     * finalStatus, or null if skipped.
+     */
     public Integer executeRunningBatchFromBackend(String batchName) {
         int batchId = DatabaseUtils.getBatchId(batchName);
         int currentStatus = DatabaseUtils.getFinalStatus(batchId);
@@ -196,7 +198,7 @@ public class BatchRequestPage extends BasePage {
     }
 
     public void handleHierarchySelection(String hierarchyName) throws Exception {
-        boolean isHierarchyEnabled = Boolean.parseBoolean(ConfigReader.getRequired("hierarchy.master.enabled"));
+        boolean isHierarchyEnabled = DatabaseUtils.isHierarchyEnabled();
         if (isHierarchyEnabled) {
             if (hierarchyName == null || hierarchyName.trim().isEmpty()) {
                 throw new RuntimeException(
@@ -208,7 +210,7 @@ public class BatchRequestPage extends BasePage {
 
     public void handleInboxApproval(String poNumber, String batchNumber, Map<String, String> excelData)
             throws Exception {
-        boolean isHierarchyEnabled = Boolean.parseBoolean(ConfigReader.getRequired("hierarchy.master.enabled"));
+        boolean isHierarchyEnabled = DatabaseUtils.isHierarchyEnabled();
         if (!isHierarchyEnabled || excelData == null) {
             return;
         }

@@ -2,7 +2,7 @@ package com.reetrak.automation.pages.productionmaster;
 
 import com.reetrak.automation.pages.BasePage;
 import com.reetrak.automation.pages.catalogue.InboxPage;
-import com.reetrak.automation.utilities.ConfigReader;
+import com.reetrak.automation.utilities.DatabaseUtils;
 import java.util.Map;
 
 import org.openqa.selenium.By;
@@ -382,7 +382,7 @@ public class ProductMasterPage extends BasePage {
     private WebElement hierarchyOKButton;
 
     private void handleHierarchySelection(String hierarchyName) {
-        boolean isHierarchyEnabled = Boolean.parseBoolean(ConfigReader.getRequired("hierarchy.master.enabled"));
+        boolean isHierarchyEnabled = DatabaseUtils.isHierarchyEnabled();
         if (isHierarchyEnabled) {
             if (hierarchyName != null && !hierarchyName.isBlank()) {
                 waitUtils.waitForVisibility(hierarchyTitle);
@@ -402,7 +402,7 @@ public class ProductMasterPage extends BasePage {
 
     private void handleInboxApproval(String productName, String productCode, Map<String, String> excelData)
             throws Exception {
-        boolean isHierarchyEnabled = Boolean.parseBoolean(ConfigReader.getRequired("hierarchy.master.enabled"));
+        boolean isHierarchyEnabled = DatabaseUtils.isHierarchyEnabled();
         if (isHierarchyEnabled && excelData != null) {
             String approveVal = excelData.get("approve");
             if (approveVal == null)

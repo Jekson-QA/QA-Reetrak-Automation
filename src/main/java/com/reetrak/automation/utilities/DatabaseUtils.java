@@ -111,23 +111,41 @@ public final class DatabaseUtils {
     }
 
     public static boolean isLineSelectionWithReopenBatchEnabled() {
-        String sql = "SELECT field_value FROM common_setting WHERE field_name = 'LINE_SELECTION_WITH_REOPEN_BATCH'";
+        return isCommonSettingEnabled("LINE_SELECTION_WITH_REOPEN_BATCH", false);
+    }
+
+    /**
+     * Checks common_setting for ISHIERARCHY (1 = enabled, 0 = disabled).
+     */
+    public static boolean isHierarchyEnabled() {
+        return isCommonSettingEnabled("ISHIERARCHY", true);
+    }
+
+    private static boolean isCommonSettingEnabled(String fieldName, boolean defaultValue) {
+        String sql = "SELECT field_value FROM common_setting WHERE field_name = ?";
         try (Connection connection = openConnection();
-                PreparedStatement statement = connection.prepareStatement(sql);
-                ResultSet rs = statement.executeQuery()) {
-            if (rs.next()) {
-                String val = rs.getString("field_value");
-                if (val != null) {
-                    val = val.trim();
-                    return "true".equalsIgnoreCase(val) || "1".equals(val) || "yes".equalsIgnoreCase(val);
+                PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, fieldName);
+            try (ResultSet rs = statement.executeQuery()) {
+                if (rs.next()) {
+                    String val = rs.getString("field_value");
+                    if (val != null) {
+                        val = val.trim();
+                        if ("true".equalsIgnoreCase(val) || "1".equals(val) || "yes".equalsIgnoreCase(val)) {
+                            return true;
+                        }
+                        if ("false".equalsIgnoreCase(val) || "0".equals(val) || "no".equalsIgnoreCase(val)) {
+                            return false;
+                        }
+                    }
                 }
             }
-            return false;
+            return defaultValue;
         } catch (SQLException e) {
             System.err.println(
-                    "Warning: Unable to get LINE_SELECTION_WITH_REOPEN_BATCH setting from database. Defaulting to false. Error: "
-                            + e.getMessage());
-            return false;
+                    "Warning: Unable to get " + fieldName + " setting from database. Defaulting to "
+                            + defaultValue + ". Error: " + e.getMessage());
+            return defaultValue;
         }
     }
 

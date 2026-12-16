@@ -3,6 +3,7 @@ package com.reetrak.automation.base;
 import com.reetrak.automation.factory.DriverFactory;
 import com.reetrak.automation.reports.CustomTestNgReporter;
 import com.reetrak.automation.utilities.ConfigReader;
+import com.reetrak.automation.utilities.DatabaseUtils;
 import com.reetrak.automation.utilities.ExcelUtils;
 import com.reetrak.automation.utilities.ScreenshotUtils;
 import org.openqa.selenium.WebDriver;
@@ -63,11 +64,10 @@ public abstract class BaseTest {
             }
 
         } else if ("HierarchyMasterTest".equals(className)) {
-            boolean isHierarchyEnabled = Boolean.parseBoolean(
-                    com.reetrak.automation.utilities.ConfigReader.get("hierarchy.master.enabled", "true"));
+            boolean isHierarchyEnabled = DatabaseUtils.isHierarchyEnabled();
             if (!isHierarchyEnabled) {
                 throw new org.testng.SkipException(
-                        "Skipping HierarchyMasterTest because Hierarchy Master is disabled in config.");
+                        "Skipping HierarchyMasterTest because Hierarchy Master is disabled in database (ISHIERARCHY = 0).");
             }
         }
     }

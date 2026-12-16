@@ -15,16 +15,6 @@ public class HierarchyMasterTest extends BaseTest {
         private static final String LOGIN_SHEET = "testdata.login.sheet";
         private static final String HIERARCHY_SHEET = "testdata.hierarchy.sheet";
 
-        @org.testng.annotations.BeforeClass(alwaysRun = true)
-        public void checkHierarchyConfig() {
-                boolean isHierarchyEnabled = Boolean.parseBoolean(
-                                com.reetrak.automation.utilities.ConfigReader.get("hierarchy.master.enabled", "true"));
-                if (!isHierarchyEnabled) {
-                        throw new org.testng.SkipException(
-                                        "Skipping HierarchyMasterTest because Hierarchy Master is disabled in config.");
-                }
-        }
-
         @Test(priority = 1, description = "Verification of Hierarchy Master page opening successfully.")
         public void verifyHierarchyMasterMenuOpens() throws Exception {
                 Map<String, String> loginData = pageData(LOGIN_SHEET, "Login-Logout_TC_04");
